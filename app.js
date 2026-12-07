@@ -4374,80 +4374,101 @@ function baixarArquivoBlob(arquivo, nomeArquivo) {
     window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-async function enviarRelatorioViaWhatsApp() {
-    const resultado = document.getElementById('resultadoRelatorio');
-    if (!resultado?.querySelector('table')) {
-        alert('Aguarde a atualização do relatório antes de enviá-lo.');
-        return;
+// Cobrança individual com prévia editável antes do compartilhamento.
+// O texto usa o indicador já calculado "A receber no período", sem recalcular o financeiro.
+function abrirPreviaCobrancaFinanceira() {
+    const resultado=document.getElementById('resultadoRelatorio');
+    if(!resultado?.querySelector('table')){alert('Aguarde a atualização do relatório antes de enviar.');return;}
+    const pacienteSelect=document.getElementById('filtroPacienteRelatorio');
+    const paciente=pacienteSelect?.selectedOptions?.[0]?.textContent?.trim()||'';
+    if(!pacienteSelect?.value||pacienteSelect.value==='reg_manual'||/^todos/i.test(paciente)){
+        alert('Selecione um paciente individual para preparar a cobrança.');return;
     }
-
-    const botao = document.getElementById('btnEnviarWhatsAppRelatorio');
-    const rotulo = botao?.querySelector('span');
-    const textoOriginal = rotulo?.textContent || 'Enviar Arquivo';
-    const telaMobile = window.matchMedia?.('(max-width: 760px)').matches;
-    // No computador, a aba é aberta durante o clique para evitar bloqueio de pop-up
-    // enquanto o PDF está sendo preparado.
-    const abaWhatsApp = telaMobile ? null : window.open('', '_blank');
-    if (abaWhatsApp) {
-        abaWhatsApp.document.title = 'Preparando relatório';
-        abaWhatsApp.document.body.innerHTML = '<p style="font-family:Arial;padding:24px">Preparando o relatório para o WhatsApp...</p>';
-    }
-
-    if (botao) {
-        botao.disabled = true;
-        botao.setAttribute('aria-busy', 'true');
-    }
-    if (rotulo) rotulo.textContent = 'Preparando...';
-
-    try {
-        const relatorioPdf = await criarPdfCompartilhavelCompleto();
-        if (!relatorioPdf?.dados) throw new Error('Dados do relatório não disponíveis.');
-
-        const nomeArquivo = 'demonstrativo-financeiro-atendimentos.pdf';
-        const arquivoPdf = new File([relatorioPdf.pdf], nomeArquivo, { type: 'application/pdf' });
-        const mensagem = `Segue o Demonstrativo Financeiro de Atendimentos (${relatorioPdf.dados.inicioBR} a ${relatorioPdf.dados.fimBR}).`;
-
-        // No celular, o compartilhamento nativo leva o PDF diretamente ao WhatsApp:
-        // basta escolher WhatsApp, o contato e tocar em enviar.
-        const podeCompartilharArquivo = telaMobile && typeof navigator.share === 'function'
-            && (!navigator.canShare || navigator.canShare({ files: [arquivoPdf] }));
-        if (podeCompartilharArquivo) {
-            try {
-                await navigator.share({
-                    title: 'Demonstrativo Financeiro de Atendimentos',
-                    text: mensagem,
-                    files: [arquivoPdf]
-                });
-                return;
-            } catch (erro) {
-                if (erro?.name === 'AbortError') return;
-                console.warn('Compartilhamento de arquivo indisponível; usando alternativa do WhatsApp.', erro);
+    const inicio=document.getElementById('dataInicioRelatorio')?.value;
+    const fim=document.getElementById('dataFimRelatorio')?.value;
+    if(!inicio||!fim){alert('Informe o período inicial e final.');return;}
+    const aReceber=document.getElementById('relatorioTotalReceber')?.textContent?.trim()||'R$ 0,00';
+    const pendente=converterTextoMoedaParaNumero(aReceber);
+    if(!(pendente>0)){alert('Não há valor em aberto no período selecionado para enviar uma cobrança.');return;}
+    const inicioBR=formatarDataBR(criarDataLocal(inicio)),fimBR=formatarDataBR(criarDataLocal(fim));
+    const hoje=new Date();
+    const vencimento=new Date(hoje.getFullYear(),hoje.getMonth(),7);
+    const vencimentoBR=formatarDataBR(vencimento);
+    const primeiroNome=paciente.split(/\s+/)[0];
+    const texto='Olá, '+primeiroNome+'! 🌤️✨\n\n'
+        +'Segue o fechamento das sessões realizadas no período de '+inicioBR+' a '+fimBR+', no valor de '+aReceber+'.\n\n'
+        +'O pagamento pode ser efetuado até o dia '+vencimentoBR+'.\n\n'
+        +'Chave Pix CPF: 281.879.890-68\n'
+        +'José Carlos Alves de Lima\n\n'
+        +'Boa semana! 😃💙';
+    const modal=document.getElementById('modalCobrancaWhatsApp');
+    const caixa=document.getElementById('mensagemCobrancaWhatsApp');
+    if(!modal||!caixa){alert('Não foi possível abrir o editor de mensagem. Atualize a página.');return;}
+    caixa.value=texto;
+    document.getElementById('resumoCobrancaWhatsApp').textContent=paciente+' · '+inicioBR+' a '+fimBR+' · A receber: '+aReceber;
+    const aviso=document.getElementById('avisoCobrancaWhatsApp');
+    aviso.textContent=hoje>vencimento?'Atenção: o dia 07 do mês corrente já passou. Você pode editar o vencimento na mensagem antes de enviar.':'Confira ou edite livremente o texto antes de compartilhar.';
+    modal.style.display='flex';
+    modal.setAttribute('aria-hidden','false');
+    caixa.focus();
+}
+function fecharPreviaCobrancaFinanceira(){
+    const modal=document.getElementById('modalCobrancaWhatsApp');
+    if(modal){modal.style.display='none';modal.setAttribute('aria-hidden','true');}
+}
+async function copiarMensagemCobrancaFinanceira(){
+    const texto=document.getElementById('mensagemCobrancaWhatsApp')?.value||'';
+    try{await navigator.clipboard.writeText(texto);document.getElementById('avisoCobrancaWhatsApp').textContent='Mensagem copiada.';}
+    catch(e){const caixa=document.getElementById('mensagemCobrancaWhatsApp');caixa?.focus();caixa?.select();document.getElementById('avisoCobrancaWhatsApp').textContent='Selecione Copiar no menu do navegador para copiar o texto.';}
+}
+async function confirmarCobrancaWhatsApp(){
+    const mensagem=document.getElementById('mensagemCobrancaWhatsApp')?.value?.trim();
+    if(!mensagem){alert('A mensagem não pode ficar vazia.');return;}
+    const botao=document.getElementById('btnConfirmarCobrancaWhatsApp');
+    const telaMobile=window.matchMedia?.('(max-width: 760px)').matches;
+    // Abre durante o clique, antes da geração assíncrona, para evitar bloqueio de pop-up.
+    const abaWhatsApp=telaMobile?null:window.open('','_blank');
+    if(abaWhatsApp){abaWhatsApp.document.title='Preparando cobrança';abaWhatsApp.document.body.textContent='Preparando relatório financeiro...';}
+    if(botao){botao.disabled=true;botao.textContent='Preparando PDF...';}
+    const aviso=document.getElementById('avisoCobrancaWhatsApp');
+    try{
+        const relatorioPdf=await criarPdfCompartilhavelCompleto();
+        if(!relatorioPdf?.pdf)throw new Error('Relatório PDF indisponível.');
+        const nomeArquivo='cobranca-financeira-'+new Date().toISOString().slice(0,10)+'.pdf';
+        const arquivo=new File([relatorioPdf.pdf],nomeArquivo,{type:'application/pdf'});
+        // No celular: tenta compartilhar PDF e mensagem de uma vez.
+        const nativo=telaMobile&&typeof navigator.share==='function'&&(!navigator.canShare||navigator.canShare({files:[arquivo]}));
+        if(nativo){
+            if(abaWhatsApp&&!abaWhatsApp.closed)abaWhatsApp.close();
+            try{
+                await navigator.share({title:'Relatório financeiro',text:mensagem,files:[arquivo]});
+                fecharPreviaCobrancaFinanceira();return;
+            }catch(erro){
+                if(erro?.name==='AbortError'){aviso.textContent='Compartilhamento cancelado. A mensagem editada permanece disponível.';return;}
+                console.warn('Compartilhamento nativo indisponível',erro);
             }
         }
-
-        // O WhatsApp Web não permite que um site anexe arquivos automaticamente.
-        // Por isso no PC o PDF é baixado e o WhatsApp Web já abre para o contato.
-        baixarArquivoBlob(arquivoPdf, nomeArquivo);
-        const urlWhatsApp = `https://web.whatsapp.com/send?text=${encodeURIComponent(mensagem)}`;
-        if (telaMobile) {
-            window.location.assign(`https://api.whatsapp.com/send?text=${encodeURIComponent(mensagem)}`);
-        } else if (abaWhatsApp) {
-            abaWhatsApp.location.replace(urlWhatsApp);
-        } else {
-            window.open(urlWhatsApp, '_blank');
+        // WhatsApp Web não permite anexar um PDF automaticamente por um site.
+        baixarArquivoBlob(arquivo,nomeArquivo);
+        if(telaMobile){
+            window.open('https://api.whatsapp.com/send?text='+encodeURIComponent(mensagem),'_blank');
+        }else if(abaWhatsApp){
+            abaWhatsApp.location.replace('https://web.whatsapp.com/send?text='+encodeURIComponent(mensagem));
+        }else{
+            window.open('https://web.whatsapp.com/send?text='+encodeURIComponent(mensagem),'_blank');
         }
-        alert('O PDF foi baixado. No WhatsApp aberto, escolha o contato e anexe o arquivo baixado pelo ícone de clipe.');
-    } catch (erro) {
-        console.error('Não foi possível preparar o relatório para o WhatsApp.', erro);
-        if (abaWhatsApp && !abaWhatsApp.closed) abaWhatsApp.close();
-        alert('Não foi possível preparar o relatório PDF. Atualize o relatório e tente novamente.');
-    } finally {
-        if (botao) {
-            botao.disabled = false;
-            botao.removeAttribute('aria-busy');
-        }
-        if (rotulo) rotulo.textContent = textoOriginal;
+        aviso.textContent='O PDF foi baixado e a mensagem preparada no WhatsApp. Selecione o contato e anexe o PDF manualmente antes de enviar.';
+        alert('Mensagem preparada. Anexe o PDF baixado no WhatsApp antes de confirmar o envio.');
+    }catch(erro){
+        console.error('Erro ao preparar cobrança financeira',erro);
+        if(abaWhatsApp&&!abaWhatsApp.closed)abaWhatsApp.close();
+        aviso.textContent='Não foi possível preparar o PDF. Confira os filtros e tente novamente.';
+    }finally{
+        if(botao){botao.disabled=false;botao.textContent='Confirmar e compartilhar';}
     }
+}
+async function enviarRelatorioViaWhatsApp(){
+    abrirPreviaCobrancaFinanceira();
 }
 
 async function exportarRelatorioFinanceiro() {
