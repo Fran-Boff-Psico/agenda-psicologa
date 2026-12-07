@@ -4426,38 +4426,49 @@ async function confirmarCobrancaWhatsApp(){
     if(!mensagem){alert('A mensagem não pode ficar vazia.');return;}
     const botao=document.getElementById('btnConfirmarCobrancaWhatsApp');
     const telaMobile=window.matchMedia?.('(max-width: 760px)').matches;
-    // O WhatsApp no Android/iOS pode ignorar "text" quando navigator.share também
-    // recebe "files". Para não perder a mensagem, usamos o link do WhatsApp com
-    // texto preenchido e o PDF baixado, que deve ser anexado pelo usuário.
-    // No desktop, a aba é aberta no clique para evitar bloqueios de popup.
-    const abaWhatsApp=telaMobile?null:window.open('','_blank');
-    if(abaWhatsApp){
-        abaWhatsApp.document.title='Preparando demonstrativo financeiro';
-        abaWhatsApp.document.body.textContent='Preparando demonstrativo financeiro...';
-    }
-    if(botao){botao.disabled=true;botao.textContent='Preparando PDF...';}
     const aviso=document.getElementById('avisoCobrancaWhatsApp');
+    // No computador, abrir a aba durante o clique evita bloqueios de popup.
+    const abaWhatsApp=telaMobile?null:window.open('','_blank');
+    if(abaWhatsApp){abaWhatsApp.document.title='Preparando demonstrativo financeiro';abaWhatsApp.document.body.textContent='Preparando demonstrativo financeiro...';}
+    if(botao){botao.disabled=true;botao.textContent='Preparando PDF...';}
     try{
         const relatorioPdf=await criarPdfCompartilhavelCompleto();
         if(!relatorioPdf?.pdf)throw new Error('Relatório PDF indisponível.');
         const nomeArquivo='Demonstrativo Financeiro de Atendimento.pdf';
-        baixarArquivoBlob(relatorioPdf.pdf,nomeArquivo);
-        const urlWhatsApp=(telaMobile?'https://api.whatsapp.com/send?text=':'https://web.whatsapp.com/send?text=')+encodeURIComponent(mensagem);
-        aviso.textContent='O demonstrativo foi baixado. O WhatsApp abrirá com a mensagem editada. Selecione o contato e anexe o PDF baixado antes de enviar.';
+        const arquivoPdf=new File([relatorioPdf.pdf],nomeArquivo,{type:'application/pdf'});
         if(telaMobile){
-            // Usar a mesma aba evita bloqueio de popup no celular.
-            // O PDF inicia o download antes de abrir o WhatsApp.
-            alert('O PDF foi baixado com o nome Demonstrativo Financeiro de Atendimento.pdf. No WhatsApp, selecione o contato, anexe o PDF pelo clipe e envie junto com a mensagem já preenchida.');
-            window.location.assign(urlWhatsApp);
-        }else{
-            if(abaWhatsApp)abaWhatsApp.location.replace(urlWhatsApp);
-            else window.open(urlWhatsApp,'_blank');
-            alert('O PDF foi baixado. No WhatsApp, selecione o contato e anexe o demonstrativo antes de enviar.');
+            // Compartilhamento NATIVO: envia o PDF de imediato com a mensagem editada.
+            // Alguns WhatsApps ignoram o campo text ao receber arquivos; essa escolha
+            // é feita pelo aplicativo de destino, não pela página.
+            const dados={files:[arquivoPdf],text:mensagem};
+            const suporta=typeof navigator.share==='function'
+                && (!navigator.canShare||navigator.canShare({files:[arquivoPdf]}));
+            if(suporta){
+                if(aviso)aviso.textContent='Escolha o WhatsApp para compartilhar o PDF. A mensagem editada também será enviada ao aplicativo; alguns aparelhos podem ignorar esse texto.';
+                try{
+                    await navigator.share(dados);
+                    // Não presumir que o WhatsApp manteve o texto, nem fechar a prévia:
+                    // a Franciele ainda pode copiá-lo se o WhatsApp o omitir.
+                    if(aviso)aviso.textContent='Compartilhamento do PDF concluído. Se o WhatsApp não incluir a mensagem, volte aqui e toque em Copiar mensagem.';
+                    return;
+                }catch(erro){
+                    if(erro?.name==='AbortError'){if(aviso)aviso.textContent='Compartilhamento cancelado. Sua mensagem permanece editável.';return;}
+                    console.warn('Compartilhamento nativo não disponível',erro);
+                }
+            }
+            if(aviso)aviso.textContent='O compartilhamento nativo de PDF não está disponível neste navegador. Abra a agenda em um navegador compatível para enviar o PDF diretamente.';
+            return;
         }
+        // Desktop: mantém o processo anterior, pois páginas web não podem anexar
+        // um PDF automaticamente no WhatsApp Web.
+        baixarArquivoBlob(arquivoPdf,nomeArquivo);
+        const url='https://web.whatsapp.com/send?text='+encodeURIComponent(mensagem);
+        if(abaWhatsApp)abaWhatsApp.location.replace(url);else window.open(url,'_blank');
+        if(aviso)aviso.textContent='Mensagem aberta no WhatsApp Web. Anexe o PDF baixado antes de enviar.';
     }catch(erro){
-        console.error('Erro ao preparar cobrança financeira',erro);
+        console.error('Erro ao preparar demonstrativo financeiro',erro);
         if(abaWhatsApp&&!abaWhatsApp.closed)abaWhatsApp.close();
-        aviso.textContent='Não foi possível preparar o PDF. Confira os filtros e tente novamente.';
+        if(aviso)aviso.textContent='Não foi possível preparar o PDF. Confira os filtros e tente novamente.';
     }finally{
         if(botao){botao.disabled=false;botao.textContent='Confirmar e compartilhar';}
     }
