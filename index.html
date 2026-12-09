@@ -55,6 +55,7 @@
             <button type="button" onclick="abrirTermoCompromisso()">Termo de compromisso</button>
             <button type="button" onclick="abrirGeradorDocumentoClinico('atestado')">Atestado Psicológico</button>
             <button type="button" onclick="abrirGeradorDocumentoClinico('encaminhamento')">Encaminhamento Psiquiátrico</button>
+            <button type="button" onclick="abrirGeradorDocumentoClinico('parecer')">Parecer Psicológico</button>
             <button type="button" onclick="abrirGeradorRecibo()">Recibos</button>
         </div>
         <button onclick="mostrarTela('configuracoes')">Configurações</button>
@@ -469,6 +470,13 @@
 <div id="docCamposEncaminhamento" style="display:none">    
           <div class="form-group"><label for="docRelatoClinico">Relato clínico e justificativa para avaliação psiquiátrica</label><textarea id="docRelatoClinico" rows="10" style="width:100%;max-width:100%" placeholder="Descreva as observações clínicas e os relatos pertinentes. Use parágrafos para organizar o texto."></textarea></div>    
         </div>    
+<div id="docCamposParecer" style="display:none">
+   <div class="form-row">
+    <div class="form-group" style="min-width:240px"><label>Psicóloga responsável</label><input type="text" value="Franciele Boff de Lima" readonly></div>
+    <div class="form-group" style="min-width:150px"><label>CRP</label><input type="text" value="07/42161" readonly></div>
+   </div>
+   <div class="form-group"><label for="docTextoParecer">Texto livre do Parecer Psicológico</label><textarea id="docTextoParecer" rows="12" style="width:100%;max-width:100%" placeholder="Digite o texto do parecer. Use linhas em branco para separar parágrafos."></textarea></div>
+ </div>
         <div class="acoes-formulario-conta" style="margin-top:18px">    
           <button type="button" class="btn-principal" id="docBtnGerar" onclick="gerarDocumentoClinico(false)">Salvar PDF</button>    
           <button type="button" class="btn-secundario" onclick="gerarDocumentoClinico(true)">Compartilhar PDF</button>    
@@ -732,8 +740,8 @@
     <script src="app.js?v=20261207-restaurado-pdf-original"></script>
     <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
-    <script src="documentos-pdf-preciso.js?v=20261026-dias-gramatica" defer></script>
-    <script src="documentos-geradores.js?v=20261026-dias-gramatica" defer></script>
+    <script src="documentos-pdf-preciso.js?v=20261208-parecer" defer></script>
+    <script src="documentos-geradores.js?v=20261208-parecer" defer></script>
     <script src="recibos-gerador.js?v=20261026" defer></script>
 </body>
 </html>
