@@ -144,8 +144,13 @@ function periodoAtestado(n){const w=["zero","um","dois","três","quatro","cinco"
     function identificacaoParecer(rotulo,valor,deslocamento){
       prepararFonteParecer('bold');
       if(y>246){novaPagina();prepararFonteParecer('bold');}
-      pdf.text(rotulo+' '+valor,30,y);
-      y+=deslocamento;
+      const linhas=pdf.splitTextToSize(rotulo+' '+valor,160);
+      for(const linha of linhas){
+        if(y>246){novaPagina();prepararFonteParecer('bold');}
+        pdf.text(linha,30,y);
+        y+=7;
+      }
+      y+=Math.max(0,deslocamento-7);
     }
     novaPagina();
     if(tipo==='atestado'){
