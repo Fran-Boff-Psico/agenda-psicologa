@@ -49,7 +49,14 @@ function periodoAtestado(n){const w=["zero","um","dois","três","quatro","cinco"
       pdf.setFont('helvetica','normal');pdf.setFontSize(11);
       const linhas=pdf.splitTextToSize(texto,largura);
       for(const linha of linhas){
-        if(y>246){novaPagina();}
+        if(y>246){
+          novaPagina();
+          // O cabeçalho e o rodapé usam fontes menores. Restaurar o estilo
+          // do corpo antes de continuar o parágrafo na página seguinte.
+          pdf.setFont('helvetica','normal');
+          pdf.setFontSize(11);
+          pdf.setTextColor(18,18,18);
+        }
         pdf.text(linha,margemX,y);y+=7;
       }
       y+=deslocamento;
