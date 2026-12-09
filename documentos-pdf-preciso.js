@@ -16,10 +16,34 @@
     return new Intl.DateTimeFormat('pt-BR',{day:'numeric',month:'long',year:'numeric'}).format(d);
   };
 function periodoAtestado(n){const w=["zero","um","dois","três","quatro","cinco","seis","sete","oito","nove","dez"];return n+(w[n]?' ('+w[n]+')':'')+' '+(n===1?'dia':'dias');}
+  // Arimo é uma alternativa livre compatível em métricas com Arial.
+  // Incorporar a fonte no PDF mantém o texto legível e selecionável.
+  async function registrarFonteArialCompativel(pdf){
+    const base='https://cdn.jsdelivr.net/gh/googlefonts/Arimo@main/fonts/ttf/';
+    async function registrar(arquivo,estilo){
+      const res=await fetch(base+arquivo);
+      if(!res.ok)throw Error('Fonte indisponível: '+res.status);
+      const dados=new Uint8Array(await res.arrayBuffer());
+      // Converter bytes em base64, preservando os caracteres acentuados do PDF.
+      let binario='';
+      for(let i=0;i<dados.length;i+=8192)binario+=String.fromCharCode(...dados.subarray(i,i+8192));
+      const fonteBase64=btoa(binario);
+      pdf.addFileToVFS(arquivo,fonteBase64);
+      pdf.addFont(arquivo,'ArialCompat',estilo);
+    }
+    try{
+      await Promise.all([registrar('Arimo-Regular.ttf','normal'),registrar('Arimo-Bold.ttf','bold')]);
+      return 'ArialCompat';
+    }catch(erro){
+      console.warn('Não foi possível incorporar fonte equivalente à Arial; será usada Helvetica.',erro);
+      return 'helvetica';
+    }
+  }
   window.criarPdfClinicoPreciso=async (tipo,v) => {
     const JsPDF=window.jspdf?.jsPDF;
     if(!JsPDF)throw new Error('Biblioteca de PDF não carregada.');
     const pdf=new JsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
+    const fonteParecer=tipo==='parecer'?await registrarFonteArialCompativel(pdf):'helvetica';
     const [marca,assinatura]=await Promise.all([
       pdfImage('assets/logo Prontuário.png'),
       pdfImage('assets/assinatura-franciele.svg')
@@ -67,6 +91,62 @@ function periodoAtestado(n){const w=["zero","um","dois","três","quatro","cinco"
       linhas.forEach(linha=>{pdf.text(linha,105,y,{align:'center'});y+=6;});
       y+=13;
     }
+    // Parecer: 12 pt, entrelinha 1,5, primeira linha com recuo de 1,25 cm
+    // e alinhamento justificado. Mantém a identidade visual do documento.
+    function prepararFonteParecer(estilo='normal'){
+      pdf.setFont(fonteParecer,estilo);
+      pdf.setFontSize(12);
+      pdf.setTextColor(18,18,18);
+    }
+    function linhaParecer(texto,x,larguraDisponivel,justificar){
+      if(!justificar){pdf.text(texto,x,y);return;}
+      const palavras=texto.trim().split(/\s+/);
+      if(palavras.length<2){pdf.text(texto,x,y);return;}
+      const larguras=palavras.map(p=>pdf.getTextWidth(p));
+      const livre=larguraDisponivel-larguras.reduce((a,b)=>a+b,0);
+      if(livre<0){pdf.text(texto,x,y);return;}
+      const espaco=livre/(palavras.length-1);
+      let cursor=x;
+      palavras.forEach((palavra,i)=>{
+        pdf.text(palavra,cursor,y);
+        cursor+=larguras[i]+espaco;
+      });
+    }
+    function paragrafoParecer(conteudo){
+      const textoLimpo=String(conteudo||'').replace(/\s+/g,' ').trim();
+      if(!textoLimpo)return;
+      prepararFonteParecer();
+      const margem=30, larguraTexto=160, recuo=12.5, passo=6.35;
+      const palavras=textoLimpo.split(' ');
+      const linhas=[];
+      let linha='', primeira=true;
+      for(const palavra of palavras){
+        const candidata=linha?linha+' '+palavra:palavra;
+        const disponivel=larguraTexto-(primeira?recuo:0);
+        if(linha&&pdf.getTextWidth(candidata)>disponivel){
+          linhas.push(linha);linha=palavra;primeira=false;
+        }else linha=candidata;
+      }
+      if(linha)linhas.push(linha);
+      linhas.forEach((conteudoLinha,i)=>{
+        if(y>246){
+          novaPagina();
+          prepararFonteParecer();
+        }
+        const primeiraLinha=i===0;
+        const x=margem+(primeiraLinha?recuo:0);
+        const larguraLinha=larguraTexto-(primeiraLinha?recuo:0);
+        linhaParecer(conteudoLinha,x,larguraLinha,i<linhas.length-1);
+        y+=passo;
+      });
+      y+=2;
+    }
+    function identificacaoParecer(rotulo,valor,deslocamento){
+      prepararFonteParecer('bold');
+      if(y>246){novaPagina();prepararFonteParecer('bold');}
+      pdf.text(rotulo+' '+valor,30,y);
+      y+=deslocamento;
+    }
     novaPagina();
     if(tipo==='atestado'){
       titulo('Atestado Psicológico');
@@ -79,15 +159,12 @@ function periodoAtestado(n){const w=["zero","um","dois","três","quatro","cinco"
       pdf.addImage(carimbo,'PNG',80,195,50,35);
     }else if(tipo==='parecer'){
       titulo('Parecer Psicológico');
-      paragrafo('Paciente: '+v.nome,4);
-      paragrafo('Psicóloga responsável: Franciele Boff de Lima',4);
-      paragrafo('CRP: 07/42161',13);
-      // Conserva os parágrafos escritos pela psicóloga, sem inserir texto clínico padrão.
-      const paragrafos=v.parecer.split(/\n\s*\n/).filter(p=>p.trim());
-      paragrafos.forEach(p=>{
-        const linhas=p.trim().split(/\n/).map(linha=>linha.trim()).filter(Boolean);
-        linhas.forEach((linha,i)=>paragrafo(linha,i===linhas.length-1?7:0));
-      });
+      identificacaoParecer('Paciente:',v.nome,8);
+      identificacaoParecer('Psicóloga responsável:','Franciele Boff de Lima',8);
+      identificacaoParecer('CRP:','07/42161',15);
+      // Cada parágrafo iniciado pela psicóloga recebe recuo próprio.
+      // Quebras de página preservam fonte 12 e entrelinha 1,5.
+      v.parecer.split(/\r?\n+/).map(p=>p.trim()).filter(Boolean).forEach(paragrafoParecer);
       // A data e a identificação profissional pertencem à última página,
       // com espaço reservado para assinatura e carimbo acima do rodapé.
       if(y>193)novaPagina();
