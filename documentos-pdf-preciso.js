@@ -167,20 +167,61 @@ function periodoAtestado(n){const w=["zero","um","dois","três","quatro","cinco"
       identificacaoParecer('Paciente:',v.nome,8);
       identificacaoParecer('Psicóloga responsável:','Franciele Boff de Lima',8);
       identificacaoParecer('CRP:','07/42161',15);
-      // Cada parágrafo iniciado pela psicóloga recebe recuo próprio.
-      // Quebras de página preservam fonte 12 e entrelinha 1,5.
-      v.parecer.split(/\r?\n+/).map(p=>p.trim()).filter(Boolean).forEach(paragrafoParecer);
-      // A data e a identificação profissional pertencem à última página,
-      // com espaço reservado para assinatura e carimbo acima do rodapé.
-      if(y>193)novaPagina();
-      paragrafo('Caxias do Sul, '+dataExtenso(v.data)+'.',8);
-      let posicaoAssinatura=Math.max(205,y+8);
-      if(posicaoAssinatura>229){novaPagina();posicaoAssinatura=205;}
-      pdf.addImage(carimbo,'PNG',80,posicaoAssinatura,50,32);
-      pdf.setFont('helvetica','normal');pdf.setFontSize(9);
-      pdf.text('Franciele Boff de Lima',105,posicaoAssinatura+35,{align:'center'});
-      pdf.text('Psicóloga - CRP 07/42161',105,posicaoAssinatura+40,{align:'center'});
-      pdf.text('Assinatura e carimbo',105,posicaoAssinatura+45,{align:'center'});
+      // Paginação inteligente: mantém data e assinatura juntas, imediatamente
+      // depois do texto, sem deixar uma página apenas com o fechamento.
+      prepararFonteParecer();
+      const margemParecer=30, larguraParecer=160, recuoParecer=12.5;
+      const entrelinhaParecer=6.35;
+      const blocos=v.parecer.split(/\r?\n+/).map(p=>p.replace(/\s+/g,' ').trim()).filter(Boolean);
+      const linhasParecer=[];
+      for(const bloco of blocos){
+        const palavras=bloco.split(' ');
+        let linha='', primeira=true;
+        for(const palavra of palavras){
+          const candidata=linha?linha+' '+palavra:palavra;
+          const larguraDisponivel=larguraParecer-(primeira?recuoParecer:0);
+          if(linha&&pdf.getTextWidth(candidata)>larguraDisponivel){
+            linhasParecer.push({texto:linha,primeira,altura:entrelinhaParecer});
+            linha=palavra;primeira=false;
+          }else linha=candidata;
+        }
+        if(linha)linhasParecer.push({texto:linha,primeira,altura:entrelinhaParecer+2});
+      }
+      const alturaRestante=(inicio)=>linhasParecer.slice(inicio).reduce((soma,linha)=>soma+linha.altura,0);
+      let linhasNaPagina=0;
+      for(let i=0;i<linhasParecer.length;i++){
+        const linha=linhasParecer[i];
+        const restantes=linhasParecer.length-i;
+        const alturaFutura=alturaRestante(i);
+        // Se todo o texto cabe, mas empurra a assinatura para outra folha,
+        // desloca pelo menos cinco linhas do final para a página seguinte.
+        if(linhasNaPagina>0 && restantes<=5 && y+alturaFutura>216){
+          novaPagina();prepararFonteParecer();linhasNaPagina=0;
+        }
+        if(y+linha.altura>245){
+          novaPagina();prepararFonteParecer();linhasNaPagina=0;
+        }
+        const x=margemParecer+(linha.primeira?recuoParecer:0);
+        const larguraLinha=larguraParecer-(linha.primeira?recuoParecer:0);
+        const proxima=linhasParecer[i+1];
+        const justificar=Boolean(proxima)&&proxima.primeira===false;
+        linhaParecer(linha.texto,x,larguraLinha,justificar);
+        y+=linha.altura;linhasNaPagina++;
+      }
+      // O fechamento é um bloco único, com data imediatamente acima da
+      // assinatura/carimbo e a identificação profissional abaixo dele.
+      // Há espaço reservado antes do rodapé, sem posicionamento fixo em 205 mm.
+      if(y>216){novaPagina();prepararFonteParecer();}
+      y+=7;
+      prepararFonteParecer();
+      pdf.text('Caxias do Sul, '+dataExtenso(v.data)+'.',30,y);
+      const posicaoAssinatura=y+8;
+      pdf.addImage(carimbo,'PNG',84,posicaoAssinatura,42,27);
+      pdf.setFont(fonteParecer,'normal');pdf.setFontSize(9);
+      pdf.setTextColor(18,18,18);
+      pdf.text('Franciele Boff de Lima',105,posicaoAssinatura+30,{align:'center'});
+      pdf.text('Psicóloga - CRP 07/42161',105,posicaoAssinatura+34,{align:'center'});
+      pdf.text('Assinatura e carimbo',105,posicaoAssinatura+38,{align:'center'});
     }else{
       titulo('Encaminhamento Psicológico para Avaliação Psiquiátrica');
       paragrafo('Eu, Franciele Boff de Lima, psicóloga, inscrita no CRP 07/42161, elaboro o presente encaminhamento psicológico com a finalidade de encaminhar a paciente '+v.nome+' para avaliação psiquiátrica, considerando os sinais e sintomas observados no decorrer do acompanhamento psicológico.');
