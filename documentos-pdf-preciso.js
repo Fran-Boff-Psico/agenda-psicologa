@@ -70,6 +70,28 @@ function periodoAtestado(n){const w=["zero","um","dois","três","quatro","cinco"
       }
       paragrafo('Caxias do Sul, '+dataExtenso(v.data)+'.');
       pdf.addImage(carimbo,'PNG',80,195,50,35);
+    }else if(tipo==='parecer'){
+      titulo('Parecer Psicológico');
+      paragrafo('Paciente: '+v.nome,4);
+      paragrafo('Psicóloga responsável: Franciele Boff de Lima',4);
+      paragrafo('CRP: 07/42161',13);
+      // Conserva os parágrafos escritos pela psicóloga, sem inserir texto clínico padrão.
+      const paragrafos=v.parecer.split(/\n\s*\n/).filter(p=>p.trim());
+      paragrafos.forEach(p=>{
+        const linhas=p.trim().split(/\n/).map(linha=>linha.trim()).filter(Boolean);
+        linhas.forEach((linha,i)=>paragrafo(linha,i===linhas.length-1?7:0));
+      });
+      // A data e a identificação profissional pertencem à última página,
+      // com espaço reservado para assinatura e carimbo acima do rodapé.
+      if(y>193)novaPagina();
+      paragrafo('Caxias do Sul, '+dataExtenso(v.data)+'.',8);
+      let posicaoAssinatura=Math.max(205,y+8);
+      if(posicaoAssinatura>229){novaPagina();posicaoAssinatura=205;}
+      pdf.addImage(carimbo,'PNG',80,posicaoAssinatura,50,32);
+      pdf.setFont('helvetica','normal');pdf.setFontSize(9);
+      pdf.text('Franciele Boff de Lima',105,posicaoAssinatura+35,{align:'center'});
+      pdf.text('Psicóloga - CRP 07/42161',105,posicaoAssinatura+40,{align:'center'});
+      pdf.text('Assinatura e carimbo',105,posicaoAssinatura+45,{align:'center'});
     }else{
       titulo('Encaminhamento Psicológico para Avaliação Psiquiátrica');
       paragrafo('Eu, Franciele Boff de Lima, psicóloga, inscrita no CRP 07/42161, elaboro o presente encaminhamento psicológico com a finalidade de encaminhar a paciente '+v.nome+' para avaliação psiquiátrica, considerando os sinais e sintomas observados no decorrer do acompanhamento psicológico.');
