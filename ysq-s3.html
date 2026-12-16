@@ -9,20 +9,19 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
 <script src="ysq-s3-questoes.js?v=20261216" defer></script>
-<script src="ysq-s3-app.js?v=20261216-demo-sem-login-v2" defer></script></head>
+<script src="ysq-s3-app.js?v=20261216-teste-integral-v3" defer></script></head>
 <body><header><div><strong>Franciele Boff</strong><small>Psicóloga · CRP 07/42161</small></div><span class="tag">YSQ-S3</span></header>
-<main><section id="admin" class="hidden">
-<div class="card"><h1>Avaliações Psicológicas</h1><p class="muted">Questionário de Esquemas de Young — YSQ-S3 · 90 questões · 18 esquemas</p>
-<p>O questionário pode ser testado sem login ou senha. Este teste não utiliza cadastro de pacientes nem grava respostas clínicas.</p>
-<button id="testarYSQ" type="button">Testar questionário (90 questões)</button>
-<p class="muted">Para preservar a privacidade, a lista real de pacientes, a geração de links e os resultados identificáveis permanecem restritos até a configuração do acesso administrativo.</p>
-<details style="margin-top:18px"><summary style="cursor:pointer;color:#246e64">Acessar recursos clínicos restritos</summary><p class="muted">A autorização Google é solicitada apenas para consultar dados reais e arquivar no Drive.</p><button id="loginGoogle" type="button">Autorizar acesso aos dados clínicos</button><p id="loginStatus" role="status"></p></details></div>
-<div id="adminPainel" class="hidden">
-<div class="card"><h2>Nova aplicação</h2><label for="pacienteSelect">Paciente cadastrado</label><select id="pacienteSelect"><option value="">Carregando...</option></select>
-<div class="row" style="margin-top:15px"><button id="criarLink" type="button">Gerar link individual</button><button id="atualizarPainel" class="secondary" type="button">Atualizar aplicações</button></div>
-<p id="novoLink" aria-live="polite" style="overflow-wrap:anywhere"></p></div>
-<div class="card"><div class="row spread"><h2>Aplicações</h2><span class="muted">Arquivo: Google Drive da Franciele</span></div><p id="adminAviso" role="status"></p><div id="listaAplicacoes"></div></div>
-</div></section>
+<main><section id="admin">
+<div class="card"><h1>Avaliações Psicológicas</h1>
+<p class="muted">Questionário de Esquemas de Young — YSQ-S3 · 90 questões · 18 esquemas</p>
+<p>Ambiente de testes sem login ou senha. Você pode preencher uma avaliação completa, visualizar as médias e gerar arquivos PDF/CSV.</p>
+<label for="nomeDemo">Nome de identificação para o teste (utilize um nome fictício)</label>
+<input id="nomeDemo" type="text" placeholder="Ex.: Paciente Teste 01" value="Paciente Teste 01" maxlength="90">
+<div class="row" style="margin-top:15px"><button id="testarYSQ" type="button">Iniciar nova avaliação</button><button id="limparDemo" type="button" class="secondary">Limpar testes deste navegador</button></div>
+<p class="muted">Os testes ficam armazenados somente neste navegador. Não utilize dados pessoais reais enquanto a autenticação clínica estiver em configuração.</p></div>
+<div class="card"><div class="row spread"><h2>Avaliações de teste</h2><span class="muted">Correção automática · Arquivos PDF e CSV</span></div>
+<p id="adminAviso" role="status"></p><div id="listaDemo"></div></div>
+</section>
 <section id="paciente" class="hidden"><div class="card">
 <div id="introducao"><h1>Questionário de Esquemas de Young</h1><p id="nomePaciente" class="muted"></p>
 <p>Responda considerando como se sentiu ao longo do último ano. Se tiver dúvidas, considere seus sentimentos.</p>
