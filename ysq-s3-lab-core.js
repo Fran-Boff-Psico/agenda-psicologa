@@ -21,6 +21,23 @@ async function load(){
  }area.append(el);}
  }catch(e){say("adminAviso",e.message);}
 }
+async function syncAll(){
+ const btn=$("sincronizarLab");btn.disabled=true;
+ try{
+  if(!records.length)await load();
+  const pending=records.filter(a=>a.status==="concluido"&&!a.drive_arquivado_em);
+  if(!pending.length){say("adminAviso","Não há avaliações concluídas pendentes de arquivamento.");return;}
+  let saved=0,failed=0;
+  for(const a of pending){
+   say("adminAviso","Arquivando "+(saved+failed+1)+" de "+pending.length+" avaliações...");
+   try{await window.YSQLabDrive.save(a,files(a));saved++;}
+   catch(e){console.warn("Falha no arquivamento YSQ",e);failed++;}
+  }
+  await load();
+  say("adminAviso",saved+" avaliações arquivadas. "+(failed?failed+" pendentes: confirme a conta Google e tente novamente.":""));
+ }catch(e){say("adminAviso","Não foi possível arquivar: "+e.message);}
+ finally{btn.disabled=false;}
+}
 async function create(){
  const name=$("nomeDemo").value.trim();if(name.length<2){say("adminAviso","Informe o nome do paciente.");return;}
  const btn=$("testarYSQ");btn.disabled=true;
@@ -74,7 +91,7 @@ function files(a){
  const answer=pdf("YSQ-S3 - Respostas completas");a.respostas.forEach((v,i)=>answer.add((i+1)+". "+Q[i]+"\nResposta "+v+" — "+scale[v-1]));
  const result=pdf("YSQ-S3 - Correção dos 18 esquemas");a.resultados.forEach(x=>result.add(x.nome+": Soma "+x.soma+" | Média "+x.media+" | Itens "+x.itens.join(",")));
  result.add("Resultados descritivos, não equivalem a diagnóstico.");
- const csv=[["Questão","Afirmação","Resposta"],...a.respostas.map((v,i)=>[i+1,Q[i],v]),[],["Esquema","Itens","Soma","Média"],...a.resultados.map(x=>[x.nome,x.itens.join("-"),x.soma,x.media])].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");
+ const csv=[["Questão","Afirmação","Resposta"],...a.respostas.map((v,i)=>[i+1,Q[i],v]),[],["Esquema","Itens","Soma","Média"],...a.resultados.map(x=>[x.nome,x.itens.join("-"),x.soma,x.media])].map(row=>row.map(v=>{const t=String(v??"");const safe=/^[=+@\t\r]/.test(t)?("'"+t):t;return '"'+safe.replace(/"/g,'""')+'"';}).join(";")).join("\r\n");
  const stem="YSQ-S3_"+a.id.slice(0,8);
  return [{name:stem+"_Respostas.pdf",blob:answer.p.output("blob"),mime:"application/pdf"},
  {name:stem+"_Correcao.pdf",blob:result.p.output("blob"),mime:"application/pdf"},
@@ -87,7 +104,7 @@ async function init(){
  $("anterior").onclick=()=>{if(step>0){step--;question();}};
  $("avancar").onclick=next;$("iniciar").onclick=()=>{$("introducao").classList.add("hidden");$("perguntaArea").classList.remove("hidden");question();};
  if(new URL(location.href).searchParams.has("token")){await open();return;}
- $("admin").classList.remove("hidden");$("testarYSQ").onclick=create;$("atualizarLab").onclick=load;await load();
+ $("admin").classList.remove("hidden");$("testarYSQ").onclick=create;$("atualizarLab").onclick=load;$("sincronizarLab").onclick=syncAll;await load();
 }
 document.addEventListener("DOMContentLoaded",()=>init().catch(e=>{const el=$("erroGlobal");el.textContent=e.message;el.classList.remove("hidden");}));
 })();
