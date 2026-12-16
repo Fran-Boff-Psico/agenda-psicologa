@@ -3,7 +3,7 @@
 const BASE="https://sasbkclofsnropssrafn.supabase.co/functions/v1/ysq-s3";
 const GOOGLE_CLIENT_ID="849028585438-5ormphqm573bo36bijq1er8inoaurvkf.apps.googleusercontent.com";
 const PASTA_RAIZ="1tJjv33gpdhHoZ-ML4WK1Wa4HPW8AMoGu";
-const EMAIL="psicofranboff@gmail.com";
+
 const ESCALA=[
 "Completamente falso","Falso na maioria das vezes","Ligeiramente mais verdadeiro do que falso",
 "Moderadamente verdadeiro","Verdadeiro a maioria das vezes","Descreve-me perfeitamente"];
@@ -18,7 +18,7 @@ const dataBR=s=>s?new Date(s).toLocaleString("pt-BR"):"";
 const alerta=(s)=>{$("erroGlobal").classList.remove("hidden");text("erroGlobal",s)};
 async function api(action,body={},staff=false){
  const headers={"Content-Type":"application/json"};
- if(staff){if(!tokenGoogle)throw Error("Conecte a conta Google da Franciele.");headers.Authorization="Bearer "+tokenGoogle;}
+ if(staff){if(!tokenGoogle)throw Error("Conecte uma conta Google autorizada.");headers.Authorization="Bearer "+tokenGoogle;}
  const resp=await fetch(BASE,{method:"POST",headers,body:JSON.stringify({action,...body}),cache:"no-store"});
  const data=await resp.json().catch(()=>({}));
  if(!resp.ok)throw Error(data.error||"Não foi possível completar a solicitação");
@@ -34,7 +34,7 @@ async function autorizarGoogle(){
     if(r.error||!r.access_token)return reject(Error("A conexão Google não foi concluída."));
     try{
      const u=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+r.access_token}}).then(x=>x.json());
-     if(u.email!==EMAIL||!u.email_verified)throw Error("Use exclusivamente a conta "+EMAIL+".");
+     if(!u.email_verified)throw Error("A conta Google precisa ter email verificado.");
      tokenGoogle=r.access_token;tokenExpira=Date.now()+Math.max(60,Number(r.expires_in||3600)-60)*1000;
      resolve(tokenGoogle);
     }catch(e){reject(e);}
@@ -53,7 +53,7 @@ async function conectar(){
   const select=$("pacienteSelect");select.replaceChildren(montarOpcao("Selecione um paciente",""));
   for(const p of pacientes)select.append(montarOpcao(p.nome,p.id));
   $("adminPainel").classList.remove("hidden");
-  text("loginStatus","Conta "+EMAIL+" conectada. Resultados acessíveis somente neste painel.");
+  text("loginStatus","Conta conectada. O acesso requer permissão de edição na pasta privada YSQ-S3.");
   await carregar();
   await sincronizarPendentes();
  }catch(e){text("loginStatus",e.message);}finally{btn.disabled=false;}
