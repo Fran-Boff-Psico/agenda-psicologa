@@ -1,0 +1,231 @@
+(()=>{
+'use strict';
+const BASE="https://sasbkclofsnropssrafn.supabase.co/functions/v1/ysq-s3";
+const GOOGLE_CLIENT_ID="849028585438-5ormphqm573bo36bijq1er8inoaurvkf.apps.googleusercontent.com";
+const PASTA_RAIZ="1tJjv33gpdhHoZ-ML4WK1Wa4HPW8AMoGu";
+const EMAIL="psicofranboff@gmail.com";
+const ESCALA=[
+"Completamente falso","Falso na maioria das vezes","Ligeiramente mais verdadeiro do que falso",
+"Moderadamente verdadeiro","Verdadeiro a maioria das vezes","Descreve-me perfeitamente"];
+const $=id=>document.getElementById(id);
+const text=(id,value)=>{$(id).textContent=value;};
+let tokenGoogle="",tokenExpira=0, tokenPaciente="", respostas=Array(90).fill(null), atual=0;
+let avaliacoes=[],pacientes=[];
+const questoes=window.YSQ_S3_QUESTOES;
+const escaparCSV=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+const nomeSeguro=s=>String(s||"Paciente").normalize("NFC").replace(/[\\/:*?"<>|]/g,"-").trim().slice(0,100);
+const dataBR=s=>s?new Date(s).toLocaleString("pt-BR"):"";
+const alerta=(s)=>{$("erroGlobal").classList.remove("hidden");text("erroGlobal",s)};
+async function api(action,body={},staff=false){
+ const headers={"Content-Type":"application/json"};
+ if(staff){if(!tokenGoogle)throw Error("Conecte a conta Google da Franciele.");headers.Authorization="Bearer "+tokenGoogle;}
+ const resp=await fetch(BASE,{method:"POST",headers,body:JSON.stringify({action,...body}),cache:"no-store"});
+ const data=await resp.json().catch(()=>({}));
+ if(!resp.ok)throw Error(data.error||"Não foi possível completar a solicitação");
+ return data;
+}
+async function autorizarGoogle(){
+ if(!window.google?.accounts?.oauth2)throw Error("Google ainda está carregando. Atualize a página.");
+ return new Promise((resolve,reject)=>{
+  const client=google.accounts.oauth2.initTokenClient({
+   client_id:GOOGLE_CLIENT_ID,
+   scope:"https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/userinfo.email",
+   callback:async r=>{
+    if(r.error||!r.access_token)return reject(Error("A conexão Google não foi concluída."));
+    try{
+     const u=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+r.access_token}}).then(x=>x.json());
+     if(u.email!==EMAIL||!u.email_verified)throw Error("Use exclusivamente a conta "+EMAIL+".");
+     tokenGoogle=r.access_token;tokenExpira=Date.now()+Math.max(60,Number(r.expires_in||3600)-60)*1000;
+     resolve(tokenGoogle);
+    }catch(e){reject(e);}
+   }
+  });
+  client.requestAccessToken({prompt:"consent"});
+ });
+}
+function montarOpcao(nome,valor){const opt=document.createElement("option");opt.textContent=nome;opt.value=valor;return opt;}
+async function conectar(){
+ const btn=$("loginGoogle");btn.disabled=true;text("loginStatus","Conectando à conta Google...");
+ try{
+  await autorizarGoogle();
+  const lista=await api("patients",{},true);
+  pacientes=lista.pacientes||[];
+  const select=$("pacienteSelect");select.replaceChildren(montarOpcao("Selecione um paciente",""));
+  for(const p of pacientes)select.append(montarOpcao(p.nome,p.id));
+  $("adminPainel").classList.remove("hidden");
+  text("loginStatus","Conta "+EMAIL+" conectada. Resultados acessíveis somente neste painel.");
+  await carregar();
+ }catch(e){text("loginStatus",e.message);}finally{btn.disabled=false;}
+}
+async function carregar(){
+ try{
+  const data=await api("list",{},true);avaliacoes=data.aplicacoes||[];
+  const lista=$("listaAplicacoes");lista.replaceChildren();
+  if(!avaliacoes.length){lista.textContent="Ainda não existem aplicações.";return;}
+  for(const a of avaliacoes){
+   const item=document.createElement("div");item.className="assessment";
+   const title=document.createElement("strong");title.textContent=a.paciente_nome;item.append(title);
+   const info=document.createElement("p");info.className="muted";
+   info.textContent=(a.status==="concluido"?"Concluído":"Pendente")+" · "+dataBR(a.criado_em)+(a.drive_arquivado_em?" · Arquivado no Drive":"");item.append(info);
+   if(a.status==="concluido"){
+    const row=document.createElement("div");row.className="row";
+    const btnVer=document.createElement("button");btnVer.type="button";btnVer.className="secondary";btnVer.textContent="Ver pontuações";
+    btnVer.addEventListener("click",()=>mostrarResultado(a));row.append(btnVer);
+    const btnArquivar=document.createElement("button");btnArquivar.type="button";
+    btnArquivar.textContent=a.drive_arquivado_em?"Atualizar arquivos do Drive":"Arquivar no Google Drive";
+    btnArquivar.addEventListener("click",async()=>{
+     btnArquivar.disabled=true;text("adminAviso","Preparando documentos de "+a.paciente_nome+"...");
+     try{await arquivar(a);text("adminAviso","Documentos arquivados na pasta de "+a.paciente_nome+".");await carregar();}
+     catch(e){text("adminAviso","Erro no arquivamento: "+e.message);}
+     finally{btnArquivar.disabled=false;}
+    });row.append(btnArquivar);item.append(row);
+   }
+   lista.append(item);
+  }
+ }catch(e){text("adminAviso",e.message);}
+}
+function mostrarResultado(a){
+ const box=$("listaAplicacoes");let atualBox=$("resultadosYSQ");
+ if(atualBox)atualBox.remove();
+ atualBox=document.createElement("div");atualBox.id="resultadosYSQ";atualBox.className="card";
+ const h=document.createElement("h2");h.textContent="Médias — "+a.paciente_nome;atualBox.append(h);
+ const p=document.createElement("p");p.className="muted";p.textContent="As médias são descritivas, não diagnósticas. Avaliação profissional necessária.";atualBox.append(p);
+ const lista=document.createElement("ul");lista.className="result-list";
+ for(const r of a.resultados||[]){const item=document.createElement("li");const nome=document.createElement("span");nome.textContent=r.nome;const valor=document.createElement("strong");valor.textContent=Number(r.media).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1});item.append(nome,valor);lista.append(item);}
+ atualBox.append(lista);box.before(atualBox);atualBox.scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function gerarLink(){
+ const paciente=$("pacienteSelect").value;if(!paciente){text("novoLink","Selecione um paciente.");return;}
+ $("criarLink").disabled=true;
+ try{
+  const result=await api("create",{paciente_id:Number(paciente)},true);
+  const link=new URL("ysq-s3.html",location.href);link.searchParams.set("token",result.token);
+  const p=$("novoLink");p.replaceChildren();
+  const a=document.createElement("a");a.href=link.href;a.textContent=link.href;a.target="_blank";a.rel="noreferrer";p.append(a);
+  const copiar=document.createElement("button");copiar.className="secondary";copiar.style.marginLeft="8px";copiar.textContent="Copiar link";
+  copiar.addEventListener("click",()=>navigator.clipboard.writeText(link.href).then(()=>{copiar.textContent="Copiado!"}).catch(()=>prompt("Copie o link:",link.href)));
+  p.append(copiar);
+  await carregar();
+ }catch(e){text("novoLink",e.message);}finally{$("criarLink").disabled=false;}
+}
+async function abrirPaciente(){
+ const u=new URL(location.href);tokenPaciente=u.searchParams.get("token")||"";
+ if(!/^[a-f0-9]{64}$/.test(tokenPaciente)){alerta("Link inválido. Solicite um novo acesso à psicóloga.");return;}
+ try{
+  const d=await api("open",{token:tokenPaciente});
+  if(d.status!=="pendente"){alerta("Esta avaliação já foi concluída.");return;}
+  text("nomePaciente","Paciente: "+d.paciente);$("paciente").classList.remove("hidden");
+ }catch(e){alerta(e.message);}
+}
+function pergunta(){
+ const num=atual+1;
+ text("contador","Questão "+num+" de 90");text("porcentagem",Math.round(num/90*100)+"%");
+ $("barra").style.width=(num/90*100)+"%";
+ text("enunciado",questoes[atual]);text("erroResposta","");
+ const div=$("alternativas");div.replaceChildren();
+ ESCALA.forEach((desc,index)=>{
+  const val=index+1;const label=document.createElement("label");label.className="answer";
+  const input=document.createElement("input");input.type="radio";input.name="respostaYSQ";input.value=String(val);input.checked=respostas[atual]===val;
+  input.addEventListener("change",()=>{respostas[atual]=val;text("erroResposta","");});
+  const span=document.createElement("span");span.textContent=val+" — "+desc;label.append(input,span);div.append(label);
+ });
+ $("anterior").disabled=atual===0;
+ text("avancar",atual===89?"Concluir avaliação":"Próxima pergunta");
+}
+async function avancar(){
+ if(!Number.isInteger(respostas[atual])){text("erroResposta","Selecione uma resposta para avançar.");return;}
+ if(atual<89){atual++;pergunta();window.scrollTo({top:0,behavior:"smooth"});return;}
+ if(respostas.some(n=>!Number.isInteger(n))){text("erroResposta","Existem respostas pendentes.");return;}
+ if(!confirm("Deseja concluir e enviar suas 90 respostas à psicóloga?"))return;
+ $("avancar").disabled=true;text("erroResposta","Enviando respostas...");
+ try{
+  await api("submit",{token:tokenPaciente,answers:respostas});
+  respostas=Array(90).fill(null);tokenPaciente="";
+  $("perguntaArea").classList.add("hidden");$("conclusao").classList.remove("hidden");text("erroResposta","");
+ }catch(e){text("erroResposta",e.message);}finally{$("avancar").disabled=false;}
+}
+function pdfBase(nome,titulo,data){
+ const jsPDF=window.jspdf?.jsPDF;if(!jsPDF)throw Error("Biblioteca de PDF não carregada");
+ const pdf=new jsPDF({format:"a4",unit:"mm",compress:true});
+ const margin=18,max=174;let y=18,page=1;
+ const write=(s,{bold=false,size=10,gap=5}={})=>{
+  pdf.setFont("helvetica",bold?"bold":"normal");pdf.setFontSize(size);
+  const lines=pdf.splitTextToSize(String(s),max);
+  for(const line of lines){if(y>272){pdf.addPage();y=20;page++;}pdf.text(line,margin,y);y+=gap;}
+ };
+ write("Franciele Boff de Lima | Psicóloga - CRP 07/42161",{size:10,bold:true,gap:6});
+ write(titulo,{bold:true,size:15,gap:8});write("Paciente: "+nome,{bold:true});write("Aplicação: "+data);
+ write("Instrumento YSQ-S3. Resultados descritivos para interpretação profissional.",{gap:6});
+ y+=5;
+ return {pdf,write};
+}
+function gerarArquivos(a){
+ if(!Array.isArray(a.respostas)||a.respostas.length!==90||!Array.isArray(a.resultados))throw Error("Respostas incompletas.");
+ const stamp=(a.concluido_em||a.criado_em||"").slice(0,10),id=a.id.slice(0,8);
+ const filePrefix="YSQ-S3_"+stamp+"_"+id;
+ const base=pdfBase(a.paciente_nome,"Respostas completas — YSQ-S3",dataBR(a.concluido_em));
+ a.respostas.forEach((v,i)=>base.write((i+1)+". "+questoes[i]+"\nResposta: "+v+" — "+ESCALA[v-1],{gap:5}));
+ const result=pdfBase(a.paciente_nome,"Correção e resultados — YSQ-S3",dataBR(a.concluido_em));
+ for(const r of a.resultados)result.write(r.nome+": média "+Number(r.media).toFixed(1).replace(".",",")+" | soma "+r.soma+" | itens "+r.itens.join(", "),{gap:6});
+ result.write("A pontuação isolada não constitui diagnóstico. Avaliação reservada à psicóloga.");
+ const rows=[["Questão","Afirmação","Resposta","Descrição"]];
+ a.respostas.forEach((v,i)=>rows.push([i+1,questoes[i],v,ESCALA[v-1]]));
+ rows.push([]);rows.push(["Esquema","Itens","Soma","Média"]);
+ for(const r of a.resultados)rows.push([r.nome,r.itens.join(" / "),r.soma,r.media]);
+ const csv="\uFEFF"+rows.map(row=>row.map(escaparCSV).join(";")).join("\r\n");
+ return [
+  {name:filePrefix+"_Respostas.pdf",blob:base.pdf.output("blob"),mime:"application/pdf"},
+  {name:filePrefix+"_Correcao.pdf",blob:result.pdf.output("blob"),mime:"application/pdf"},
+  {name:filePrefix+"_Dados.csv",blob:new Blob([csv],{type:"text/csv;charset=utf-8"}),mime:"text/csv"}
+ ];
+}
+async function drive(path,opt={}){
+ if(!tokenGoogle||Date.now()>tokenExpira)throw Error("A sessão Google expirou. Conecte novamente.");
+ const headers=new Headers(opt.headers||{});headers.set("Authorization","Bearer "+tokenGoogle);
+ const r=await fetch("https://www.googleapis.com"+path,{...opt,headers});
+ if(!r.ok){let msg=await r.text();throw Error("Google Drive: "+r.status+" "+msg.slice(0,150));}
+ if(r.status===204)return {};return r.json();
+}
+async function procurarFilho(parent,name,mime){
+ const filtro="'"+parent+"' in parents and name = '"+name.replace(/'/g,"\\'")+"' and trashed = false";
+ const url="/drive/v3/files?q="+encodeURIComponent(filtro)+"&fields="+encodeURIComponent("files(id,name,mimeType),nextPageToken")+"&page_size=1000";
+ const r=await drive(url);return (r.files||[]).find(f=>f.name===name&&(!mime||f.mimeType===mime));
+}
+async function criarPasta(parent,name){
+ let folder=await procurarFilho(parent,name,"application/vnd.google-apps.folder");
+ if(folder)return folder.id;
+ folder=await drive("/drive/v3/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,mimeType:"application/vnd.google-apps.folder",parents:[parent]})});
+ return folder.id;
+}
+async function salvarArquivo(folder,file){
+ let existing=await procurarFilho(folder,file.name);
+ let id=existing?.id;
+ if(!id){
+  const meta=await drive("/drive/v3/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:file.name,mimeType:file.mime,parents:[folder]})});
+  id=meta.id;
+ }
+ const r=await fetch("https://www.googleapis.com/upload/drive/v3/files/"+encodeURIComponent(id)+"?uploadType=media&fields=id,size",{method:"PATCH",headers:{Authorization:"Bearer "+tokenGoogle,"Content-Type":file.mime},body:file.blob});
+ if(!r.ok)throw Error("Erro ao salvar "+file.name+" (HTTP "+r.status+").");
+ return id;
+}
+async function arquivar(a){
+ if(!a.respostas||!a.resultados)throw Error("Esta aplicação ainda não está concluída.");
+ const pasta=await criarPasta(PASTA_RAIZ,nomeSeguro(a.paciente_nome));
+ const arquivos=gerarArquivos(a);
+ for(const arquivo of arquivos)await salvarArquivo(pasta,arquivo);
+ await api("archive",{id:a.id,folder_id:pasta},true);
+ return pasta;
+}
+async function iniciar(){
+ if(!Array.isArray(questoes)||questoes.length!==90){alerta("Não foi possível carregar as 90 questões.");return;}
+ $("anterior").addEventListener("click",()=>{if(atual>0){atual--;pergunta();}});
+ $("avancar").addEventListener("click",avancar);
+ $("iniciar").addEventListener("click",()=>{$("introducao").classList.add("hidden");$("perguntaArea").classList.remove("hidden");pergunta();});
+ if(new URL(location.href).searchParams.has("token")){await abrirPaciente();return;}
+ $("admin").classList.remove("hidden");
+ $("loginGoogle").addEventListener("click",conectar);
+ $("criarLink").addEventListener("click",gerarLink);
+ $("atualizarPainel").addEventListener("click",carregar);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",iniciar);else iniciar();
+})();
