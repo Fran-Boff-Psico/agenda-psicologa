@@ -843,6 +843,7 @@ function mostrarTela(nomeTela, opcoes = {}) {
     const titulosModulos = {
         'dashboard': 'Agenda',
         'indicadores': 'Indicadores Estratégicos',
+        'avaliacoesPsicologicas': 'Avaliações Psicológicas · YSQ-S3',
         'agendaLivre': 'Agenda Livre',
         'pacientes': 'Pacientes',
         'relatorios': 'Relatórios',
