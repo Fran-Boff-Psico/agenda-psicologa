@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<title>YSQ-S3 | Franciele Boff</title>
+<style>
+:root{color-scheme:light;font-family:Arial,Helvetica,sans-serif;color:#193e3c;background:#f4f7f6}
+*{box-sizing:border-box}body{margin:0}header{background:#fff;border-bottom:1px solid #dae5e1;padding:16px 22px;display:flex;gap:14px;align-items:center;justify-content:space-between}header strong{font-size:19px}header small{display:block;color:#667f7a;margin-top:3px}.tag{color:#21766c;background:#e5f2ed;border-radius:30px;padding:7px 12px;font-size:12px}main{max-width:880px;margin:28px auto;padding:0 15px 60px}.card{background:#fff;border:1px solid #d9e5e1;box-shadow:0 8px 30px #153a320b;padding:25px;border-radius:16px;margin:14px 0}h1{font-size:24px;margin:0 0 10px}h2{font-size:19px;margin:0 0 12px}p{line-height:1.55}label{display:block;font-size:14px;font-weight:600;margin-bottom:8px}select,input{width:100%;padding:13px;border:1px solid #aec7c0;border-radius:9px;background:#fff;font:inherit}button{background:#22776c;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:600;cursor:pointer;min-height:45px}button:disabled{opacity:.45;cursor:not-allowed}button.secondary{background:#e7f0ee;color:#174b44}button.outline{background:white;border:1px solid #2a7970;color:#216d63}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.spread{justify-content:space-between}.muted{font-size:14px;color:#638077}.error{color:#9b2732}.ok{color:#217a53}.hidden{display:none!important}.progress{height:9px;border-radius:12px;background:#e3ece9;overflow:hidden}.progress span{display:block;background:#247f72;height:100%;transition:width .15s}.question{font-size:21px;line-height:1.55;margin:23px 0 22px;color:#163b37}.answer{display:flex;align-items:center;gap:13px;padding:15px;border:1px solid #dbe6e1;border-radius:12px;margin:8px 0;cursor:pointer;font-weight:400}.answer:has(input:checked){background:#e9f5f0;border-color:#3f8c7f}.answer input{width:19px;height:19px;accent-color:#248273;flex:none}.assessment{border:1px solid #d6e5df;border-radius:13px;padding:17px;margin-top:12px}.assessment button{font-size:13px;padding:9px 12px;min-height:37px}.result-list{padding:0;margin:0;list-style:none}.result-list li{border-bottom:1px solid #e8eeea;padding:9px 0;display:flex;justify-content:space-between;gap:15px}@media(max-width:600px){header{padding:12px}main{margin:14px auto}.card{padding:17px}h1{font-size:21px}.question{font-size:18px}button{flex:1}}
+</style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
+<script src="ysq-s3-questoes.js?v=20261216" defer></script>
+<script src="ysq-s3-app.js?v=20261216" defer></script></head>
+<body><header><div><strong>Franciele Boff</strong><small>Psicóloga · CRP 07/42161</small></div><span class="tag">YSQ-S3</span></header>
+<main><section id="admin" class="hidden">
+<div class="card"><h1>Avaliações Psicológicas</h1><p class="muted">Questionário de Esquemas de Young — YSQ-S3 · 90 questões · 18 esquemas</p>
+<p>Os resultados são reservados à psicóloga. Acesse com a conta Google proprietária do consultório.</p>
+<button id="loginGoogle" type="button">Conectar conta da Franciele</button><p id="loginStatus" role="status"></p></div>
+<div id="adminPainel" class="hidden">
+<div class="card"><h2>Nova aplicação</h2><label for="pacienteSelect">Paciente cadastrado</label><select id="pacienteSelect"><option value="">Carregando...</option></select>
+<div class="row" style="margin-top:15px"><button id="criarLink" type="button">Gerar link individual</button><button id="atualizarPainel" class="secondary" type="button">Atualizar aplicações</button></div>
+<p id="novoLink" aria-live="polite" style="overflow-wrap:anywhere"></p></div>
+<div class="card"><div class="row spread"><h2>Aplicações</h2><span class="muted">Arquivo: Google Drive da Franciele</span></div><p id="adminAviso" role="status"></p><div id="listaAplicacoes"></div></div>
+</div></section>
+<section id="paciente" class="hidden"><div class="card">
+<div id="introducao"><h1>Questionário de Esquemas de Young</h1><p id="nomePaciente" class="muted"></p>
+<p>Responda considerando como se sentiu ao longo do último ano. Se tiver dúvidas, considere seus sentimentos.</p>
+<p>São 90 afirmações, cada uma com seis alternativas. Todas as respostas são obrigatórias. Você poderá voltar às anteriores.</p>
+<button id="iniciar" type="button">Iniciar questionário</button></div>
+<div id="perguntaArea" class="hidden"><div class="row spread"><strong id="contador"></strong><span id="porcentagem" class="muted"></span></div><div class="progress" style="margin:13px 0"><span id="barra"></span></div>
+<div id="enunciado" class="question"></div><div id="alternativas" role="radiogroup" aria-label="Resposta de 1 a 6"></div>
+<p id="erroResposta" class="error" role="alert"></p><div class="row spread" style="margin-top:20px"><button class="secondary" id="anterior" type="button">Anterior</button><button id="avancar" type="button">Próxima pergunta</button></div></div>
+<div id="conclusao" class="hidden"><h2>Avaliação concluída</h2><p>As respostas foram enviadas com segurança à psicóloga. Obrigado pela participação.</p></div></div></section>
+<div id="erroGlobal" class="card hidden error" role="alert"></div>
+</main></body></html>
