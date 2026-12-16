@@ -98,7 +98,7 @@ async function sincronizarPendentes(){
  if(ok)await carregar();
 }
 function mostrarResultado(a){
- const box=$("listaAplicacoes");let atualBox=$("resultadosYSQ");
+ const box=$("listaDemo")||$("listaAplicacoes");let atualBox=$("resultadosYSQ");
  if(atualBox)atualBox.remove();
  atualBox=document.createElement("div");atualBox.id="resultadosYSQ";atualBox.className="card";
  const h=document.createElement("h2");h.textContent="Médias — "+a.paciente_nome;atualBox.append(h);
@@ -313,7 +313,7 @@ async function iniciar(){
  $("anterior").addEventListener("click",()=>{if(atual>0){atual--;pergunta();}});
  $("avancar").addEventListener("click",avancar);
  $("iniciar").addEventListener("click",()=>{$("introducao").classList.add("hidden");$("perguntaArea").classList.remove("hidden");pergunta();});
- if(new URL(location.href).searchParams.has("token")){await abrirPaciente();return;}
+ if(new URL(location.href).searchParams.has("token")){$("admin").classList.add("hidden");await abrirPaciente();return;}
  $("admin").classList.remove("hidden");
  $("testarYSQ").addEventListener("click",iniciarTesteYSQ);
  $("limparDemo").addEventListener("click",()=>{
