@@ -12,12 +12,27 @@ html.ysq-embedded body>header{display:none}
 html.ysq-embedded main{max-width:930px;margin:0 auto;padding:12px 14px 32px}
 html.ysq-embedded .card{margin:12px 0;box-shadow:0 4px 22px #153a3207}
 @media(max-width:600px){html.ysq-embedded main{padding:5px 4px 24px}html.ysq-embedded .card{padding:16px}}
+
+/* Capa e identificação do YSQ-S3; não altera a agenda da clínica. */
+.ysq-capa h1{line-height:1.3;font-size:23px;margin-bottom:5px}
+.ysq-autoria{margin:6px 0 2px}.ysq-adaptacao{margin:0 0 20px}
+.ysq-identificacao{display:grid;grid-template-columns:1.25fr 1.25fr .7fr 1.15fr;gap:14px;margin:20px 0 25px}
+.ysq-campo-nome{grid-column:span 2}
+.ysq-campo{min-width:0}
+.ysq-identificacao .ysq-campo label{margin-bottom:6px}
+.ysq-identificacao .ysq-campo input{min-width:0}
+.ysq-instrucoes p{line-height:1.7;text-align:justify;margin:0 0 14px}
+.ysq-escala{background:#f3f9f6;border:1px solid #cfe1da;border-radius:12px;padding:17px 20px;margin-top:24px}
+.ysq-escala h2{margin-bottom:12px;font-size:18px}
+.ysq-escala p{margin:8px 0;line-height:1.55}
+@media(max-width:740px){.ysq-identificacao{grid-template-columns:1fr 1fr}.ysq-campo-nome{grid-column:span 2}.ysq-capa h1{font-size:20px}}
+@media(max-width:440px){.ysq-identificacao{grid-template-columns:1fr}.ysq-campo-nome{grid-column:span 1}.ysq-instrucoes p{text-align:left}.ysq-escala{padding:14px}}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
 <script src="ysq-s3-questoes.js?v=20261216" defer></script>
 <script src="ysq-s3-lab-drive.js?v=20261216" defer></script>
-<script src="ysq-s3-lab-core.js?v=20261216-validacao-v2" defer></script><script>if(new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.classList.add('ysq-embedded');</script>
+<script src="ysq-s3-lab-core.js?v=20261216-capa-identificacao-v1" defer></script><script>if(new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.classList.add('ysq-embedded');</script>
 </head>
 <body><header><div><strong>Franciele Boff</strong><small>Psicóloga · CRP 07/42161</small></div><span class="tag">YSQ-S3</span></header>
 <main><section id="admin">
@@ -32,10 +47,34 @@ html.ysq-embedded .card{margin:12px 0;box-shadow:0 4px 22px #153a3207}
 <div class="card"><h2>Avaliações realizadas</h2><p id="adminAviso" role="status"></p><div id="listaDemo"></div></div>
 </section>
 <section id="paciente" class="hidden"><div class="card">
-<div id="introducao"><h1>Questionário de Esquemas de Young</h1><p id="nomePaciente" class="muted"></p>
-<p>Responda considerando como se sentiu ao longo do último ano. Se tiver dúvidas, considere seus sentimentos.</p>
-<p>São 90 afirmações, cada uma com seis alternativas. Todas as respostas são obrigatórias. Você poderá voltar às anteriores.</p>
-<button id="iniciar" type="button">Iniciar questionário</button></div>
+<div id="introducao" class="ysq-capa">
+<h1>QUESTIONÁRIO DE ESQUEMAS DE YOUNG — YSQ – S3</h1>
+<p class="ysq-autoria"><strong>Jeffrey Young, Ph.D.</strong></p>
+<p class="muted ysq-adaptacao">(Tradução e Adaptação de J. Pinto Gouveia, D. Rijo e M.C. Salvador, 2005, revista)</p>
+<div class="ysq-identificacao" aria-label="Identificação do paciente">
+<div class="ysq-campo ysq-campo-nome"><label for="ysqNome">Nome</label><input id="ysqNome" type="text" maxlength="120" autocomplete="name" required></div>
+<div class="ysq-campo"><label for="ysqIdade">Idade</label><input id="ysqIdade" type="number" min="1" max="120" step="1" inputmode="numeric"></div>
+<div class="ysq-campo"><label for="ysqData">Data</label><input id="ysqData" type="date"></div>
+<div class="ysq-campo"><label for="ysqEstadoCivil">Estado Civil</label><input id="ysqEstadoCivil" type="text" maxlength="80"></div>
+<div class="ysq-campo"><label for="ysqInstrucao">Grau de Instrução</label><input id="ysqInstrucao" type="text" maxlength="120"></div>
+<div class="ysq-campo"><label for="ysqProfissao">Profissão</label><input id="ysqProfissao" type="text" maxlength="120"></div>
+</div>
+<div class="ysq-instrucoes">
+<p><strong>INSTRUÇÕES:</strong> Estão indicadas a seguir algumas afirmações que podemos utilizar quando nos queremos descrever. Por favor, leia cada uma das afirmações e decida até que ponto ela se aplica a si, ao longo do último ano. Quando tiver dúvidas, responda baseando-se no que sente emocionalmente e não no que pensa ser verdade.</p>
+<p>Algumas das afirmações referem-se à sua relação com os seus pais ou companheiro(a). Se alguma destas pessoas faleceu, por favor responda a estas questões com base na relação que tinha anteriormente com elas. Se, actualmente, não tem um(a) companheiro(a) mas teve relacionamentos amorosos no passado, por favor responda com base no seu relacionamento amoroso significativo mais recente.</p>
+<p>Para responder até que ponto a afirmação o(a) descreve, utilize a escala de resposta abaixo indicada, escolhendo, de entre as seis respostas possíveis, aquela que melhor se ajusta ao seu caso. Escreva o número da resposta no respectivo espaço em branco.</p>
+</div>
+<div class="ysq-escala"><h2>ESCALA DE RESPOSTA</h2>
+<p><strong>1</strong> = Completamente falso, isto é, não tem absolutamente nada a ver com o que acontece comigo</p>
+<p><strong>2</strong> = Falso na maioria das vezes, isto é, não tem quase nada a ver com o que acontece comigo</p>
+<p><strong>3</strong> = Ligeiramente mais verdadeiro do que falso, isto é, tem ligeiramente a ver com o que acontece comigo</p>
+<p><strong>4</strong> = Moderadamente verdadeiro, isto é, tem moderadamente a ver com o que acontece comigo</p>
+<p><strong>5</strong> = Verdadeiro a maioria das vezes, isto é, tem muito a ver com o que acontece comigo</p>
+<p><strong>6</strong> = Descreve-me perfeitamente, isto é, tem tudo a ver com o que acontece comigo</p>
+</div>
+<p id="ysqErroCapa" class="error" role="alert"></p>
+<div class="row" style="margin-top:20px"><button id="iniciar" type="button">Continuar — Pergunta 1</button></div>
+</div>
 <div id="perguntaArea" class="hidden"><div class="row spread"><strong id="contador"></strong><span id="porcentagem" class="muted"></span></div><div class="progress" style="margin:13px 0"><span id="barra"></span></div>
 <div id="enunciado" class="question"></div><div id="alternativas" role="radiogroup" aria-label="Resposta de 1 a 6"></div>
 <p id="erroResposta" class="error" role="alert"></p><div class="row spread" style="margin-top:20px"><button class="secondary" id="anterior" type="button">Anterior</button><button id="avancar" type="button">Próxima pergunta</button></div></div>
