@@ -10,14 +10,14 @@
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
 <script src="ysq-s3-questoes.js?v=20261216" defer></script>
 <script src="ysq-s3-lab-drive.js?v=20261216" defer></script>
-<script src="ysq-s3-lab-core.js?v=20261216" defer></script></head>
+<script src="ysq-s3-lab-core.js?v=20261216-validacao-v2" defer></script></head>
 <body><header><div><strong>Franciele Boff</strong><small>Psicóloga · CRP 07/42161</small></div><span class="tag">YSQ-S3</span></header>
 <main><section id="admin">
 <div class="card"><h1>Avaliações Psicológicas · YSQ-S3</h1>
 <p class="muted">90 perguntas obrigatórias · 18 esquemas · envio por link individual</p>
 <p>Crie uma aplicação, copie o link do paciente e acompanhe a conclusão. Não é necessário login ou senha nesta fase de testes.</p>
 <div class="form-group"><label for="nomeDemo">Nome do paciente da avaliação</label><input id="nomeDemo" maxlength="90" placeholder="Nome completo do paciente" autocomplete="off"></div>
-<div class="row" style="margin-top:18px"><button id="testarYSQ" type="button">Criar avaliação e gerar link</button><button id="atualizarLab" type="button" class="secondary">Atualizar resultados</button></div>
+<div class="row" style="margin-top:18px"><button id="testarYSQ" type="button">Criar avaliação e gerar link</button><button id="atualizarLab" type="button" class="secondary">Atualizar resultados</button><button id="sincronizarLab" type="button" class="outline">Arquivar avaliações concluídas no Drive</button></div>
 <p id="novoLink" aria-live="polite" style="overflow-wrap:anywhere"></p>
 <p class="muted">Cada link permite uma única conclusão. Resultados registrados separadamente do cadastro e demais módulos da agenda.</p>
 </div>
