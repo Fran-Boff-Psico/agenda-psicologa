@@ -9,7 +9,7 @@ const ESCALA=[
 "Moderadamente verdadeiro","Verdadeiro a maioria das vezes","Descreve-me perfeitamente"];
 const $=id=>document.getElementById(id);
 const text=(id,value)=>{$(id).textContent=value;};
-let tokenGoogle="",tokenExpira=0, tokenPaciente="", respostas=Array(90).fill(null), atual=0;
+let tokenGoogle="",tokenExpira=0, tokenPaciente="", respostas=Array(90).fill(null), atual=0, modoTesteYSQ=false;
 let avaliacoes=[],pacientes=[];
 const questoes=window.YSQ_S3_QUESTOES;
 const escaparCSV=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
@@ -149,6 +149,14 @@ async function avancar(){
  if(!Number.isInteger(respostas[atual])){text("erroResposta","Selecione uma resposta para avançar.");return;}
  if(atual<89){atual++;pergunta();window.scrollTo({top:0,behavior:"smooth"});return;}
  if(respostas.some(n=>!Number.isInteger(n))){text("erroResposta","Existem respostas pendentes.");return;}
+ if(modoTesteYSQ){
+  $("perguntaArea").classList.add("hidden");$("conclusao").classList.remove("hidden");
+  $("conclusao").replaceChildren();
+  const titulo=document.createElement("h2");titulo.textContent="Teste concluído";
+  const aviso=document.createElement("p");aviso.textContent="Você respondeu às 90 questões. Nenhuma resposta foi enviada ou arquivada. Para realizar uma avaliação clínica real, utilize um link individual enviado pela psicóloga.";
+  const voltar=document.createElement("button");voltar.type="button";voltar.textContent="Voltar ao painel";voltar.addEventListener("click",()=>location.assign("ysq-s3.html"));
+  $("conclusao").append(titulo,aviso,voltar);return;
+ }
  if(!confirm("Deseja concluir e enviar suas 90 respostas à psicóloga?"))return;
  $("avancar").disabled=true;text("erroResposta","Enviando respostas...");
  try{
@@ -229,6 +237,13 @@ async function arquivar(a){
  await api("archive",{id:a.id,folder_id:pasta},true);
  return pasta;
 }
+function iniciarTesteYSQ(){
+ modoTesteYSQ=true;atual=0;respostas=Array(90).fill(null);tokenPaciente="";
+ $("admin").classList.add("hidden");$("paciente").classList.remove("hidden");
+ text("nomePaciente","Simulação de preenchimento · sem cadastro e sem armazenamento de respostas");
+ $("introducao").classList.remove("hidden");$("perguntaArea").classList.add("hidden");
+ $("conclusao").classList.add("hidden");
+}
 async function iniciar(){
  if(!Array.isArray(questoes)||questoes.length!==90){alerta("Não foi possível carregar as 90 questões.");return;}
  $("anterior").addEventListener("click",()=>{if(atual>0){atual--;pergunta();}});
@@ -236,6 +251,7 @@ async function iniciar(){
  $("iniciar").addEventListener("click",()=>{$("introducao").classList.add("hidden");$("perguntaArea").classList.remove("hidden");pergunta();});
  if(new URL(location.href).searchParams.has("token")){await abrirPaciente();return;}
  $("admin").classList.remove("hidden");
+ $("testarYSQ").addEventListener("click",iniciarTesteYSQ);
  $("loginGoogle").addEventListener("click",conectar);
  $("criarLink").addEventListener("click",gerarLink);
  $("atualizarPainel").addEventListener("click",carregar);
