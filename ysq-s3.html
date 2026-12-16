@@ -9,12 +9,14 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
 <script src="ysq-s3-questoes.js?v=20261216" defer></script>
-<script src="ysq-s3-app.js?v=20261216-acesso-flexivel" defer></script></head>
+<script src="ysq-s3-app.js?v=20261216-demo-sem-login-v2" defer></script></head>
 <body><header><div><strong>Franciele Boff</strong><small>Psicóloga · CRP 07/42161</small></div><span class="tag">YSQ-S3</span></header>
 <main><section id="admin" class="hidden">
 <div class="card"><h1>Avaliações Psicológicas</h1><p class="muted">Questionário de Esquemas de Young — YSQ-S3 · 90 questões · 18 esquemas</p>
-<p>Os resultados são reservados à psicóloga. Acesse com uma conta Google autorizada a editar a pasta privada YSQ-S3.</p>
-<button id="loginGoogle" type="button">Conectar conta Google autorizada</button><p id="loginStatus" role="status"></p></div>
+<p>O questionário pode ser testado sem login ou senha. Este teste não utiliza cadastro de pacientes nem grava respostas clínicas.</p>
+<button id="testarYSQ" type="button">Testar questionário (90 questões)</button>
+<p class="muted">Para preservar a privacidade, a lista real de pacientes, a geração de links e os resultados identificáveis permanecem restritos até a configuração do acesso administrativo.</p>
+<details style="margin-top:18px"><summary style="cursor:pointer;color:#246e64">Acessar recursos clínicos restritos</summary><p class="muted">A autorização Google é solicitada apenas para consultar dados reais e arquivar no Drive.</p><button id="loginGoogle" type="button">Autorizar acesso aos dados clínicos</button><p id="loginStatus" role="status"></p></details></div>
 <div id="adminPainel" class="hidden">
 <div class="card"><h2>Nova aplicação</h2><label for="pacienteSelect">Paciente cadastrado</label><select id="pacienteSelect"><option value="">Carregando...</option></select>
 <div class="row" style="margin-top:15px"><button id="criarLink" type="button">Gerar link individual</button><button id="atualizarPainel" class="secondary" type="button">Atualizar aplicações</button></div>
