@@ -4,6 +4,28 @@ const API="https://sasbkclofsnropssrafn.supabase.co/functions/v1/ysq-s3-lab";
 const KEY="ysq_lab_manager_key_v1",DOM="https://fran-boff-psico.github.io/agenda-psicologa/";
 const scale=["Completamente falso","Falso na maioria das vezes","Ligeiramente mais verdadeiro do que falso","Moderadamente verdadeiro","Verdadeiro a maioria das vezes","Descreve-me perfeitamente"];
 let responses=Array(90).fill(null),step=0,token="",records=[];
+let identificacaoYSQ=null;
+function dataLocalISO(){const d=new Date(),pad=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+function lerIdentificacao(){
+ return {
+  nome:$("ysqNome").value.trim(), idade:$("ysqIdade").value.trim(), data:$("ysqData").value,
+  estado_civil:$("ysqEstadoCivil").value.trim(),grau_instrucao:$("ysqInstrucao").value.trim(),profissao:$("ysqProfissao").value.trim()
+ };
+}
+function validarIdentificacao(info){
+ if(info.nome.length<2)return "Informe o nome na identificação.";
+ if(info.idade && (!Number.isInteger(Number(info.idade))||Number(info.idade)<1||Number(info.idade)>120))return "Informe uma idade válida.";
+ return "";
+}
+function iniciarPerguntas(){
+ const info=lerIdentificacao(),erro=validarIdentificacao(info);
+ if(erro){say("ysqErroCapa",erro);return;}
+ identificacaoYSQ=info;
+ say("ysqErroCapa","");
+ $("introducao").classList.add("hidden");$("perguntaArea").classList.remove("hidden");
+ step=0;question();window.scrollTo({top:0,behavior:"smooth"});
+}
+
 function key(){let k=localStorage.getItem(KEY);if(!k||!/^[a-f0-9]{64}$/.test(k)){k=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join("");localStorage.setItem(KEY,k);}return k;}
 function say(id,s){$(id).textContent=s;}
 async function api(action,data={},manager=false){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...data,...(manager?{admin_key:key()}:{})})});const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||"Erro ao conectar ao serviço");return v;}
@@ -64,7 +86,7 @@ async function next(){
  if(responses.some(n=>!Number.isInteger(n))){say("erroResposta","Preencha as 90 perguntas.");return;}
  if(!confirm("Enviar as 90 respostas e concluir?"))return;
  $("avancar").disabled=true;
- try{await api("submit",{token,answers:responses});$("perguntaArea").classList.add("hidden");$("conclusao").classList.remove("hidden");say("erroResposta","");responses=Array(90).fill(null);}
+ try{await api("submit",{token,answers:responses,identificacao:identificacaoYSQ});$("perguntaArea").classList.add("hidden");$("conclusao").classList.remove("hidden");say("erroResposta","");responses=Array(90).fill(null);}
  catch(e){say("erroResposta",e.message);}
  finally{$("avancar").disabled=false;}
 }
@@ -73,7 +95,7 @@ async function open(){
  if(!/^[a-f0-9]{64}$/.test(token))throw Error("Link inválido");
  const d=await api("open",{token});if(d.status!=="pendente")throw Error("Esta avaliação já foi concluída");
  $("admin").classList.add("hidden");$("paciente").classList.remove("hidden");
- say("nomePaciente","Paciente: "+d.paciente);
+ $("ysqNome").value=d.paciente;$("ysqData").value=dataLocalISO();
 }
 function show(a){
  $("resultadosYSQ")?.remove();
@@ -87,11 +109,19 @@ function files(a){
  const js=window.jspdf?.jsPDF;if(!js)throw Error("Gerador de PDF não carregado");
  function pdf(title){const p=new js({unit:"mm",format:"a4"});let y=20;
  const add=s=>{p.setFont("helvetica","normal");p.setFontSize(10);for(const line of p.splitTextToSize(String(s),175)){if(y>274){p.addPage();y=20;}p.text(line,18,y);y+=6;}};
- add("Franciele Boff de Lima | Psicóloga CRP 07/42161");add(title);add("Paciente: "+a.paciente_nome);add("Data: "+new Date(a.concluido_em).toLocaleString("pt-BR"));y+=7;return {p,add};}
+ add("Franciele Boff de Lima | Psicóloga CRP 07/42161");add(title);
+ const inf=a.identificacao||{};
+ add("Nome: "+(inf.nome||a.paciente_nome));
+ add("Idade: "+(inf.idade||"Não informada")+" | Data: "+(inf.data||new Date(a.concluido_em).toLocaleDateString("pt-BR")));
+ add("Estado Civil: "+(inf.estado_civil||"Não informado"));
+ add("Grau de Instrução: "+(inf.grau_instrucao||"Não informado"));
+ add("Profissão: "+(inf.profissao||"Não informada"));y+=7;return {p,add};}
  const answer=pdf("YSQ-S3 - Respostas completas");a.respostas.forEach((v,i)=>answer.add((i+1)+". "+Q[i]+"\nResposta "+v+" — "+scale[v-1]));
  const result=pdf("YSQ-S3 - Correção dos 18 esquemas");a.resultados.forEach(x=>result.add(x.nome+": Soma "+x.soma+" | Média "+x.media+" | Itens "+x.itens.join(",")));
  result.add("Resultados descritivos, não equivalem a diagnóstico.");
- const csv=[["Questão","Afirmação","Resposta"],...a.respostas.map((v,i)=>[i+1,Q[i],v]),[],["Esquema","Itens","Soma","Média"],...a.resultados.map(x=>[x.nome,x.itens.join("-"),x.soma,x.media])].map(row=>row.map(v=>{const t=String(v??"");const safe=/^[=+@\t\r]/.test(t)?("'"+t):t;return '"'+safe.replace(/"/g,'""')+'"';}).join(";")).join("\r\n");
+ const inf=a.identificacao||{};
+ const identificacaoCSV=[["Campo","Informação"],["Nome",inf.nome||a.paciente_nome],["Idade",inf.idade||""],["Data",inf.data||""],["Estado Civil",inf.estado_civil||""],["Grau de Instrução",inf.grau_instrucao||""],["Profissão",inf.profissao||""],[]];
+ const csv=[...identificacaoCSV,["Questão","Afirmação","Resposta"],...a.respostas.map((v,i)=>[i+1,Q[i],v]),[],["Esquema","Itens","Soma","Média"],...a.resultados.map(x=>[x.nome,x.itens.join("-"),x.soma,x.media])].map(row=>row.map(v=>{const t=String(v??"");const safe=/^[=+@\t\r]/.test(t)?("'"+t):t;return '"'+safe.replace(/"/g,'""')+'"';}).join(";")).join("\r\n");
  const stem="YSQ-S3_"+a.id.slice(0,8);
  return [{name:stem+"_Respostas.pdf",blob:answer.p.output("blob"),mime:"application/pdf"},
  {name:stem+"_Correcao.pdf",blob:result.p.output("blob"),mime:"application/pdf"},
@@ -102,7 +132,7 @@ window.YSQLabCore={api,load};
 async function init(){
  if(!Array.isArray(Q)||Q.length!==90)throw Error("As 90 perguntas não carregaram");
  $("anterior").onclick=()=>{if(step>0){step--;question();}};
- $("avancar").onclick=next;$("iniciar").onclick=()=>{$("introducao").classList.add("hidden");$("perguntaArea").classList.remove("hidden");question();};
+ $("avancar").onclick=next;$("iniciar").onclick=iniciarPerguntas;
  if(new URL(location.href).searchParams.has("token")){await open();return;}
  $("admin").classList.remove("hidden");$("testarYSQ").onclick=create;$("atualizarLab").onclick=load;$("sincronizarLab").onclick=syncAll;await load();
 }
