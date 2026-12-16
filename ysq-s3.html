@@ -5,12 +5,20 @@
 <style>
 :root{color-scheme:light;font-family:Arial,Helvetica,sans-serif;color:#193e3c;background:#f4f7f6}
 *{box-sizing:border-box}body{margin:0}header{background:#fff;border-bottom:1px solid #dae5e1;padding:16px 22px;display:flex;gap:14px;align-items:center;justify-content:space-between}header strong{font-size:19px}header small{display:block;color:#667f7a;margin-top:3px}.tag{color:#21766c;background:#e5f2ed;border-radius:30px;padding:7px 12px;font-size:12px}main{max-width:880px;margin:28px auto;padding:0 15px 60px}.card{background:#fff;border:1px solid #d9e5e1;box-shadow:0 8px 30px #153a320b;padding:25px;border-radius:16px;margin:14px 0}h1{font-size:24px;margin:0 0 10px}h2{font-size:19px;margin:0 0 12px}p{line-height:1.55}label{display:block;font-size:14px;font-weight:600;margin-bottom:8px}select,input{width:100%;padding:13px;border:1px solid #aec7c0;border-radius:9px;background:#fff;font:inherit}button{background:#22776c;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:600;cursor:pointer;min-height:45px}button:disabled{opacity:.45;cursor:not-allowed}button.secondary{background:#e7f0ee;color:#174b44}button.outline{background:white;border:1px solid #2a7970;color:#216d63}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.spread{justify-content:space-between}.muted{font-size:14px;color:#638077}.error{color:#9b2732}.ok{color:#217a53}.hidden{display:none!important}.progress{height:9px;border-radius:12px;background:#e3ece9;overflow:hidden}.progress span{display:block;background:#247f72;height:100%;transition:width .15s}.question{font-size:21px;line-height:1.55;margin:23px 0 22px;color:#163b37}.answer{display:flex;align-items:center;gap:13px;padding:15px;border:1px solid #dbe6e1;border-radius:12px;margin:8px 0;cursor:pointer;font-weight:400}.answer:has(input:checked){background:#e9f5f0;border-color:#3f8c7f}.answer input{width:19px;height:19px;accent-color:#248273;flex:none}.assessment{border:1px solid #d6e5df;border-radius:13px;padding:17px;margin-top:12px}.assessment button{font-size:13px;padding:9px 12px;min-height:37px}.result-list{padding:0;margin:0;list-style:none}.result-list li{border-bottom:1px solid #e8eeea;padding:9px 0;display:flex;justify-content:space-between;gap:15px}@media(max-width:600px){header{padding:12px}main{margin:14px auto}.card{padding:17px}h1{font-size:21px}.question{font-size:18px}button{flex:1}}
+
+/* Dentro da agenda, usa o cabeçalho e a navegação do próprio sistema. */
+html.ysq-embedded{background:#f4f7f6}
+html.ysq-embedded body>header{display:none}
+html.ysq-embedded main{max-width:930px;margin:0 auto;padding:12px 14px 32px}
+html.ysq-embedded .card{margin:12px 0;box-shadow:0 4px 22px #153a3207}
+@media(max-width:600px){html.ysq-embedded main{padding:5px 4px 24px}html.ysq-embedded .card{padding:16px}}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
 <script src="ysq-s3-questoes.js?v=20261216" defer></script>
 <script src="ysq-s3-lab-drive.js?v=20261216" defer></script>
-<script src="ysq-s3-lab-core.js?v=20261216-validacao-v2" defer></script></head>
+<script src="ysq-s3-lab-core.js?v=20261216-validacao-v2" defer></script><script>if(new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.classList.add('ysq-embedded');</script>
+</head>
 <body><header><div><strong>Franciele Boff</strong><small>Psicóloga · CRP 07/42161</small></div><span class="tag">YSQ-S3</span></header>
 <main><section id="admin">
 <div class="card"><h1>Avaliações Psicológicas · YSQ-S3</h1>
