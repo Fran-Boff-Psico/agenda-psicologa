@@ -149,14 +149,7 @@ async function avancar(){
  if(!Number.isInteger(respostas[atual])){text("erroResposta","Selecione uma resposta para avançar.");return;}
  if(atual<89){atual++;pergunta();window.scrollTo({top:0,behavior:"smooth"});return;}
  if(respostas.some(n=>!Number.isInteger(n))){text("erroResposta","Existem respostas pendentes.");return;}
- if(modoTesteYSQ){
-  $("perguntaArea").classList.add("hidden");$("conclusao").classList.remove("hidden");
-  $("conclusao").replaceChildren();
-  const titulo=document.createElement("h2");titulo.textContent="Teste concluído";
-  const aviso=document.createElement("p");aviso.textContent="Você respondeu às 90 questões. Nenhuma resposta foi enviada ou arquivada. Para realizar uma avaliação clínica real, utilize um link individual enviado pela psicóloga.";
-  const voltar=document.createElement("button");voltar.type="button";voltar.textContent="Voltar ao painel";voltar.addEventListener("click",()=>location.assign("ysq-s3.html"));
-  $("conclusao").append(titulo,aviso,voltar);return;
- }
+ if(modoTesteYSQ){try{concluirDemo();text("erroResposta","");}catch(e){text("erroResposta",e.message);}return;}
  if(!confirm("Deseja concluir e enviar suas 90 respostas à psicóloga?"))return;
  $("avancar").disabled=true;text("erroResposta","Enviando respostas...");
  try{
@@ -237,10 +230,81 @@ async function arquivar(a){
  await api("archive",{id:a.id,folder_id:pasta},true);
  return pasta;
 }
+const CHAVE_DEMO="ysq_s3_avaliacoes_teste_v1";
+const nomesEsquemas=[
+"Privação Emocional","Abandono","Desconfiança/Abuso","Isolamento Social/Alienação","Defectividade/Vergonha","Fracasso","Dependência/Incompetência","Vulnerabilidade","Emaranhamento","Subjugação","Autossacrifício","Inibição Emocional","Padrões Inflexíveis","Grandiosidade/Arrogo","Autocontrole e Autodisciplina Insuficientes","Busca de Aprovação","Negativismo","Postura Punitiva"];
+let nomeTeste="Paciente Teste 01";
+function dadosDemo(){
+ try{const d=JSON.parse(localStorage.getItem(CHAVE_DEMO)||"[]");return Array.isArray(d)?d:[];}catch{return [];}
+}
+function gravarDemo(lista){
+ try{localStorage.setItem(CHAVE_DEMO,JSON.stringify(lista));}
+ catch(e){throw Error("Não foi possível salvar os testes neste navegador.");}
+}
+function pontuarDemo(values){
+ return nomesEsquemas.map((nome,j)=>{
+  const itens=[1,19,37,55,73].map(x=>x+j);
+  const soma=itens.reduce((sum,n)=>sum+values[n-1],0);
+  return {nome,itens,soma,media:soma/5};
+ });
+}
+function criarRegistroTeste(){
+ const d=new Date().toISOString(),id=crypto.randomUUID();
+ return {id,paciente_id:0,paciente_nome:nomeTeste,criado_em:d,concluido_em:d,
+  status:"concluido",respostas:respostas.slice(),resultados:pontuarDemo(respostas),tipo:"teste"};
+}
+function renderizarDemo(){
+ const box=$("listaDemo");if(!box)return;
+ box.replaceChildren();
+ const lista=dadosDemo();
+ if(!lista.length){const p=document.createElement("p");p.className="muted";p.textContent="Nenhuma avaliação de teste concluída ainda.";box.append(p);return;}
+ for(const a of lista){
+  const item=document.createElement("div");item.className="assessment";
+  const h=document.createElement("strong");h.textContent=a.paciente_nome;item.append(h);
+  const p=document.createElement("p");p.className="muted";p.textContent="Concluída em "+dataBR(a.concluido_em)+" · 90 respostas · 18 esquemas";item.append(p);
+  const actions=document.createElement("div");actions.className="row";
+  const results=document.createElement("button");results.className="secondary";results.textContent="Ver correção";results.onclick=()=>mostrarResultado(a);actions.append(results);
+  const download=document.createElement("button");download.className="secondary";download.textContent="Baixar PDFs e CSV";
+  download.onclick=()=>{try{for(const file of gerarArquivos(a)){
+   const href=URL.createObjectURL(file.blob);const link=document.createElement("a");
+   link.href=href;link.download=file.name;document.body.append(link);link.click();link.remove();
+   setTimeout(()=>URL.revokeObjectURL(href),60000);
+  }}catch(e){text("adminAviso",e.message);}};
+  actions.append(download);
+  const cloud=document.createElement("button");cloud.className="outline";cloud.textContent="Enviar arquivos ao Drive";
+  cloud.onclick=async()=>{
+   cloud.disabled=true;
+   try{
+    if(!tokenGoogle||Date.now()>tokenExpira)await autorizarGoogle();
+    // O Google Drive exige autorização própria para criar pastas e arquivos.
+    const pasta=await criarPasta(PASTA_RAIZ,nomeSeguro(a.paciente_nome)+" - TESTE");
+    for(const file of gerarArquivos(a))await salvarArquivo(pasta,file);
+    text("adminAviso","Arquivos de teste enviados ao Google Drive.");
+   }catch(e){text("adminAviso","Não foi possível arquivar no Drive: "+e.message);}
+   finally{cloud.disabled=false;}
+  };actions.append(cloud);
+  item.append(actions);box.append(item);
+ }
+}
+function concluirDemo(){
+ const registro=criarRegistroTeste();
+ const lista=dadosDemo();lista.unshift(registro);gravarDemo(lista.slice(0,40));
+ $("perguntaArea").classList.add("hidden");$("conclusao").classList.remove("hidden");
+ $("conclusao").replaceChildren();
+ const h=document.createElement("h2");h.textContent="Avaliação de teste concluída";
+ const p=document.createElement("p");p.textContent="As 90 respostas foram corrigidas e salvas neste navegador. Você pode consultar as médias, baixar os documentos e testar o arquivamento no Google Drive.";
+ const btn=document.createElement("button");btn.textContent="Ver resultados";btn.onclick=()=>{
+  $("paciente").classList.add("hidden");$("admin").classList.remove("hidden");
+  renderizarDemo();mostrarResultado(registro);
+ };
+ $("conclusao").append(h,p,btn);
+}
 function iniciarTesteYSQ(){
+ nomeTeste=$("nomeDemo").value.trim();
+ if(nomeTeste.length<2){text("adminAviso","Informe um nome fictício para o teste.");return;}
  modoTesteYSQ=true;atual=0;respostas=Array(90).fill(null);tokenPaciente="";
  $("admin").classList.add("hidden");$("paciente").classList.remove("hidden");
- text("nomePaciente","Simulação de preenchimento · sem cadastro e sem armazenamento de respostas");
+ text("nomePaciente","Avaliação de teste: "+nomeTeste+" · 90 perguntas obrigatórias");
  $("introducao").classList.remove("hidden");$("perguntaArea").classList.add("hidden");
  $("conclusao").classList.add("hidden");
 }
@@ -252,9 +316,14 @@ async function iniciar(){
  if(new URL(location.href).searchParams.has("token")){await abrirPaciente();return;}
  $("admin").classList.remove("hidden");
  $("testarYSQ").addEventListener("click",iniciarTesteYSQ);
- $("loginGoogle").addEventListener("click",conectar);
- $("criarLink").addEventListener("click",gerarLink);
- $("atualizarPainel").addEventListener("click",carregar);
+ $("limparDemo").addEventListener("click",()=>{
+  if(confirm("Apagar todas as avaliações de TESTE armazenadas neste navegador?")){
+   localStorage.removeItem(CHAVE_DEMO);
+   $("resultadosYSQ")?.remove();renderizarDemo();
+   text("adminAviso","Testes locais apagados.");
+  }
+ });
+ renderizarDemo();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",iniciar);else iniciar();
 })();
