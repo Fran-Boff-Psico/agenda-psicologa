@@ -55,6 +55,7 @@ async function conectar(){
   $("adminPainel").classList.remove("hidden");
   text("loginStatus","Conta "+EMAIL+" conectada. Resultados acessíveis somente neste painel.");
   await carregar();
+  await sincronizarPendentes();
  }catch(e){text("loginStatus",e.message);}finally{btn.disabled=false;}
 }
 async function carregar(){
@@ -83,6 +84,18 @@ async function carregar(){
    lista.append(item);
   }
  }catch(e){text("adminAviso",e.message);}
+}
+async function sincronizarPendentes(){
+ const pendentes=avaliacoes.filter(a=>a.status==="concluido"&&!a.drive_arquivado_em).slice(0,10);
+ if(!pendentes.length)return;
+ text("adminAviso","Arquivando "+pendentes.length+" avaliação(ões) concluída(s) no Google Drive...");
+ let ok=0,erros=0;
+ for(const a of pendentes){
+  try{await arquivar(a);ok++;}
+  catch(e){console.warn("YSQ Drive",e);erros++;}
+ }
+ text("adminAviso",ok+" avaliação(ões) arquivada(s). "+(erros?erros+" pendente(s) para tentar novamente.":""));
+ if(ok)await carregar();
 }
 function mostrarResultado(a){
  const box=$("listaAplicacoes");let atualBox=$("resultadosYSQ");
@@ -210,7 +223,7 @@ async function salvarArquivo(folder,file){
 }
 async function arquivar(a){
  if(!a.respostas||!a.resultados)throw Error("Esta aplicação ainda não está concluída.");
- const pasta=await criarPasta(PASTA_RAIZ,nomeSeguro(a.paciente_nome));
+ const pasta=await criarPasta(PASTA_RAIZ,nomeSeguro(a.paciente_nome)+" - "+a.paciente_id);
  const arquivos=gerarArquivos(a);
  for(const arquivo of arquivos)await salvarArquivo(pasta,arquivo);
  await api("archive",{id:a.id,folder_id:pasta},true);
