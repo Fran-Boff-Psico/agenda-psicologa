@@ -9,18 +9,18 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
 <script src="ysq-s3-questoes.js?v=20261216" defer></script>
-<script src="ysq-s3-app.js?v=20261216-teste-integral-v3" defer></script></head>
+<script src="ysq-s3-app.js?v=20261216-fluxo-completo-v4" defer></script></head>
 <body><header><div><strong>Franciele Boff</strong><small>Psicóloga · CRP 07/42161</small></div><span class="tag">YSQ-S3</span></header>
 <main><section id="admin">
-<div class="card"><h1>Avaliações Psicológicas</h1>
-<p class="muted">Questionário de Esquemas de Young — YSQ-S3 · 90 questões · 18 esquemas</p>
-<p>Ambiente de testes sem login ou senha. Você pode preencher uma avaliação completa, visualizar as médias e gerar arquivos PDF/CSV.</p>
-<label for="nomeDemo">Nome de identificação para o teste (utilize um nome fictício)</label>
-<input id="nomeDemo" type="text" placeholder="Ex.: Paciente Teste 01" value="Paciente Teste 01" maxlength="90">
-<div class="row" style="margin-top:15px"><button id="testarYSQ" type="button">Iniciar nova avaliação</button><button id="limparDemo" type="button" class="secondary">Limpar testes deste navegador</button></div>
-<p class="muted">Os testes ficam armazenados somente neste navegador. Não utilize dados pessoais reais enquanto a autenticação clínica estiver em configuração.</p></div>
-<div class="card"><div class="row spread"><h2>Avaliações de teste</h2><span class="muted">Correção automática · Arquivos PDF e CSV</span></div>
-<p id="adminAviso" role="status"></p><div id="listaDemo"></div></div>
+<div class="card"><h1>Avaliações Psicológicas · YSQ-S3</h1>
+<p class="muted">90 perguntas obrigatórias · 18 esquemas · envio por link individual</p>
+<p>Crie uma aplicação, copie o link do paciente e acompanhe a conclusão. Não é necessário login ou senha nesta fase de testes.</p>
+<div class="form-group"><label for="nomeDemo">Nome do paciente da avaliação</label><input id="nomeDemo" maxlength="90" placeholder="Nome completo do paciente" autocomplete="off"></div>
+<div class="row" style="margin-top:18px"><button id="testarYSQ" type="button">Criar avaliação e gerar link</button><button id="atualizarLab" type="button" class="secondary">Atualizar resultados</button></div>
+<p id="novoLink" aria-live="polite" style="overflow-wrap:anywhere"></p>
+<p class="muted">Cada link permite uma única conclusão. Resultados registrados separadamente do cadastro e demais módulos da agenda.</p>
+</div>
+<div class="card"><h2>Avaliações realizadas</h2><p id="adminAviso" role="status"></p><div id="listaDemo"></div></div>
 </section>
 <section id="paciente" class="hidden"><div class="card">
 <div id="introducao"><h1>Questionário de Esquemas de Young</h1><p id="nomePaciente" class="muted"></p>
