@@ -26,7 +26,20 @@ function iniciarPerguntas(){
  step=0;question();window.scrollTo({top:0,behavior:"smooth"});
 }
 
-function key(){let k=localStorage.getItem(KEY);if(!k||!/^[a-f0-9]{64}$/.test(k)){k=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join("");localStorage.setItem(KEY,k);}return k;}
+function key(){
+ try {
+  if(window.parent!==window){
+   const access=window.parent.ysqWorkspaceAccess;
+   if(/^[a-f0-9]{64}$/.test(access||"")) return access;
+  }
+ }catch(e){}
+ let k=localStorage.getItem(KEY);
+ if(!k||!/^[a-f0-9]{64}$/.test(k)){
+  k=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join("");
+  localStorage.setItem(KEY,k);
+ }
+ return k;
+}
 function say(id,s){$(id).textContent=s;}
 async function api(action,data={},manager=false){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...data,...(manager?{admin_key:key()}:{})})});const v=await r.json().catch(()=>({}));if(!r.ok){const e=Error(v.error||"Erro ao conectar ao serviço");e.status=r.status;throw e;}return v;}
 // Nomes do cadastro são consultados apenas quando a profissional usa o campo administrativo.
@@ -136,8 +149,8 @@ function statusDrive(){
  const pending=records.filter(a=>a.status==="concluido"&&!a.drive_arquivado_em).length;
  if(syncing)status.textContent="Sincronização automática em andamento. "+pending+" avaliação(ões) pendente(s).";
  else if(driveError)status.textContent="Google Drive: "+driveError+" As avaliações permanecem salvas no sistema.";
- else if(connected)status.textContent=pending?"Google Drive conectado. "+pending+" avaliação(ões) aguardando envio automático.":"Google Drive conectado. Avaliações concluídas sincronizadas.";
- else status.textContent=pending?"Há "+pending+" avaliação(ões) salva(s) aguardando arquivamento automático pelo Apps Script.":"As avaliações ficam salvas no sistema. A integração automática utiliza o Apps Script da clínica.";
+ else status.textContent="";
+ status.hidden=!status.textContent;
 }
 
 function urlAvaliacao(token){

@@ -17,12 +17,11 @@
         };
     </script>
     <script>
-    // O endereço privado habilita a mesma agenda em qualquer aparelho sem formulário ou pareamento.
+    // O endereço privado mantém a mesma agenda ao ser aberto em outro aparelho.
     (function () {
         const match = location.hash.match(/^#agenda-acesso=([a-f0-9]{64})$/);
         if (!match) return;
         const access = match[1];
-        history.replaceState(history.state, "", location.pathname + location.search);
         window.ysqWorkspaceReady = (async () => {
             try {
                 const response = await fetch("https://sasbkclofsnropssrafn.supabase.co/functions/v1/ysq-s3-lab", {
@@ -31,7 +30,8 @@
                     body: JSON.stringify({action:"workspace_access",admin_key:access})
                 });
                 if (!response.ok) throw new Error("Acesso indisponível");
-                localStorage.setItem("ysq_lab_manager_key_v1", access);
+                window.ysqWorkspaceAccess = access;
+                try { localStorage.setItem("ysq_lab_manager_key_v1", access); } catch (e) {}
                 return true;
             } catch (error) {
                 console.warn("Não foi possível habilitar o endereço privado da agenda.");
@@ -484,7 +484,7 @@
         <div id="avaliacoesPsicologicas" class="tela">
             <section class="documentos-container" aria-label="Avaliações Psicológicas — YSQ-S3">
                 <div class="documentos-cabecalho"><h3>Questionário de Esquemas de Young — YSQ-S3</h3></div>
-                <iframe id="frameYSQS3" class="frame-documento" src="ysq-s3.html?embedded=1&theme=dark-20261217&rev=ysq-busca-paciente-20261217-2" title="YSQ-S3 — Gerador de links e resultados" loading="lazy" allow="clipboard-write; web-share" referrerpolicy="same-origin" style="height:calc(100vh - 225px);min-height:680px;border:1px solid #475569;background:#0f172a"></iframe>
+                <iframe id="frameYSQS3" class="frame-documento" src="ysq-s3.html?embedded=1&theme=dark-20261217&rev=ysq-textos-20261217-3" title="YSQ-S3 — Gerador de links e resultados" loading="lazy" allow="clipboard-write; web-share" referrerpolicy="same-origin" style="height:calc(100vh - 225px);min-height:680px;border:1px solid #475569;background:#0f172a"></iframe>
             </section>
         </div>
 
