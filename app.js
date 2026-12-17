@@ -621,7 +621,7 @@ function alternarSubmenuPacientes() {
 window.alternarSubmenuPacientes = alternarSubmenuPacientes;
 
 function fecharSubmenusNavegacao(excetoId = '') {
-    ['submenuFinanceiro', 'submenuRelatorios', 'submenuDocumentos'].forEach(id => {
+    ['submenuFinanceiro', 'submenuRelatorios', 'submenuTestePsicologico', 'submenuDocumentos'].forEach(id => {
         if (id !== excetoId) document.getElementById(id)?.classList.remove('aberto');
     });
 }
@@ -639,6 +639,13 @@ function alternarSubmenuRelatorios() {
     submenu?.classList.toggle('aberto');
 }
 window.alternarSubmenuRelatorios = alternarSubmenuRelatorios;
+
+function alternarSubmenuTestePsicologico() {
+    const submenu = document.getElementById('submenuTestePsicologico');
+    fecharSubmenusNavegacao('submenuTestePsicologico');
+    submenu?.classList.toggle('aberto');
+}
+window.alternarSubmenuTestePsicologico = alternarSubmenuTestePsicologico;
 
 function alternarSubmenuDocumentos() {
     const submenu = document.getElementById('submenuDocumentos');
