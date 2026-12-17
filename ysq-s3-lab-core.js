@@ -135,7 +135,7 @@ async function deleteAssessment(a){
    if(!window.YSQLabDrive.authorized())await window.YSQLabDrive.authorize();
    await window.YSQLabDrive.remove(a);
   }
-  await api("delete",{id:a.id,drive_removed:true},true);
+  await api("delete",{id:a.id},true);
   expandedIds.delete(a.id);
   say("adminAviso","A avaliação selecionada foi excluída. As outras avaliações foram preservadas.");
   await load();
