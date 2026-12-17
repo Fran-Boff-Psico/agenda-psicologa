@@ -67,7 +67,7 @@ function card(a){
  status.textContent=a.drive_delete_requested_at?"Exclusão solicitada · Aguardando o servidor":a.status==="concluido"?(a.drive_arquivado_em?"Concluída · Arquivada no Drive":"Concluída · Aguardando arquivamento automático"):"Avaliação pendente de resposta";details.append(status);
  if(a.status==="concluido"){
   const results=document.createElement("div");
-  for(const r of a.resultados||[]){const p=document.createElement("div");p.className="ysq-record-score";p.textContent=r.nome+" — média: "+Number(r.media).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+" | soma: "+r.soma;results.append(p);}
+  for(const r of a.resultados||[]){const p=document.createElement("div");p.className="ysq-record-score";p.textContent=r.nome+" — Soma: "+r.soma+" | Média: "+Number(r.media).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1});results.append(p);}
   details.append(results);
  }
  const actions=document.createElement("div");actions.className="ysq-record-actions";
@@ -192,7 +192,7 @@ function files(a){
  add("Grau de Instrução: "+(inf.grau_instrucao||"Não informado"));
  add("Profissão: "+(inf.profissao||"Não informada"));y+=7;return {p,add};}
 
- const result=pdf("YSQ-S3 - Correção dos 18 esquemas");a.resultados.forEach(x=>result.add(x.nome+": Soma "+x.soma+" | Média "+x.media+" | Itens "+x.itens.join(",")));
+ const result=pdf("YSQ-S3 - Correção dos 18 esquemas");a.resultados.forEach(x=>result.add(x.nome+": Soma "+x.soma+" | Média "+Number(x.media).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+" | Itens "+x.itens.join(",")));
  result.add("Resultados descritivos, não equivalem a diagnóstico.");
  const inf=a.identificacao||{};
  const identificacaoCSV=[["Campo","Informação"],["ID da avaliação",a.id],["Nome",inf.nome||a.paciente_nome],["Idade",inf.idade||""],["Data",inf.data||""],["Estado Civil",inf.estado_civil||""],["Grau de Instrução",inf.grau_instrucao||""],["Profissão",inf.profissao||""],[]];
