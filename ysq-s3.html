@@ -112,12 +112,19 @@ html.ysq-embedded .ysq-results-table tbody tr:nth-child(even){background:#1e293b
 .ysq-pending-access button{flex:none}
 .ysq-pending-access small{flex-basis:100%;line-height:1.4}
 @media(max-width:520px){.ysq-pending-access{align-items:stretch}.ysq-pending-access button{width:100%}}
+.ysq-pair-card summary{font-weight:700;font-size:16px;cursor:pointer}
+.ysq-pair-card .row{margin:10px 0;align-items:stretch}
+.ysq-pair-card .row input{flex:1 1 240px;min-width:0}
+.ysq-pair-card code{display:block;padding:10px 0;overflow-wrap:anywhere;user-select:all;font-size:15px;font-weight:600}
+.ysq-pair-card [hidden]{display:none!important}
+.ysq-pair-card p{margin:9px 0}
+@media(max-width:520px){.ysq-pair-card .row button{width:100%}}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
 <script src="ysq-s3-questoes.js?v=20261216" defer></script>
 
-<script src="ysq-s3-lab-core.js?v=20261217-questao-cabecalho-v4" defer></script><script>if(new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.classList.add('ysq-embedded');</script>
+<script src="ysq-s3-lab-core.js?v=20261217-conectar-dispositivos-v5" defer></script><script>if(new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.classList.add('ysq-embedded');</script>
 </head>
 <body><header><div><strong>Franciele Boff</strong><small>Psicóloga · CRP 07/42161</small></div><span class="tag">YSQ-S3</span></header>
 <main><section id="admin">
@@ -130,6 +137,18 @@ html.ysq-embedded .ysq-results-table tbody tr:nth-child(even){background:#1e293b
 <p id="driveStatusYSQ" class="muted" role="status">As avaliações concluídas são registradas no sistema. O Google Drive será atualizado automaticamente pelo serviço integrado após a ativação inicial no Apps Script.</p>
 <p class="muted">Cada avaliação recebe um ID exclusivo. O link permite uma única conclusão.</p>
 </div>
+<details class="card ysq-pair-card" id="ysqPairPanel">
+<summary>Conectar dispositivos</summary>
+<p class="muted">Use a mesma lista de avaliações no computador e no celular. Faça o vínculo uma vez em cada novo aparelho autorizado.</p>
+<p><strong>No aparelho que já possui as avaliações</strong></p>
+<button type="button" class="secondary" id="ysqPairIssue">Gerar código de conexão</button>
+<div id="ysqPairGenerated" hidden><code id="ysqPairCode"></code><button type="button" class="secondary" id="ysqPairCopy">Copiar código</button></div>
+<p><strong>No novo aparelho</strong></p>
+<label for="ysqPairInput" class="muted">Código de conexão recebido</label>
+<div class="row"><input id="ysqPairInput" maxlength="40" placeholder="Cole o código de conexão" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" id="ysqPairConnect">Conectar este aparelho</button></div>
+<p class="muted">O código é privado, de uso único e expira em 10 minutos.</p>
+<p id="ysqPairStatus" role="status" aria-live="polite"></p>
+</details>
 <div class="card"><h2>Avaliações realizadas</h2><p id="adminAviso" role="status"></p><div id="listaDemo"></div></div>
 </section>
 <section id="paciente" class="hidden"><div class="card">

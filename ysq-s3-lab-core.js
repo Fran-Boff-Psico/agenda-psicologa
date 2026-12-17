@@ -28,6 +28,45 @@ function iniciarPerguntas(){
 
 function key(){let k=localStorage.getItem(KEY);if(!k||!/^[a-f0-9]{64}$/.test(k)){k=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join("");localStorage.setItem(KEY,k);}return k;}
 function say(id,s){$(id).textContent=s;}
+let pairingBusy=false,pairTimer=null;
+function clearPairCode(){
+ if(pairTimer)clearTimeout(pairTimer);pairTimer=null;
+ $("ysqPairCode").textContent="";$("ysqPairGenerated").hidden=true;
+}
+async function issuePairCode(){
+ if(pairingBusy)return;pairingBusy=true;const b=$("ysqPairIssue");b.disabled=true;
+ clearPairCode();say("ysqPairStatus","Gerando código...");
+ try{
+  const r=await api("pair_issue",{},true);
+  if(!/^[a-f0-9]{32}$/.test(r.code||""))throw Error("Código indisponível");
+  $("ysqPairCode").textContent=r.code.match(/.{8}/g).join("-");
+  $("ysqPairGenerated").hidden=false;
+  say("ysqPairStatus","Código válido por 10 minutos, para um único aparelho. Não compartilhe com pacientes.");
+  pairTimer=setTimeout(()=>{clearPairCode();say("ysqPairStatus","Código expirado. Gere outro se necessário.");},Math.max(0,Date.parse(r.expires_at)-Date.now()));
+ }catch(e){say("ysqPairStatus",e.message);}
+ finally{b.disabled=false;pairingBusy=false;}
+}
+async function copyPairCode(){
+ const code=$("ysqPairCode").textContent;if(!code)return;
+ try{await navigator.clipboard.writeText(code);say("ysqPairStatus","Código copiado. Cole apenas no outro aparelho autorizado.");}
+ catch(e){prompt("Copie o código de conexão:",code);}
+}
+async function connectPair(){
+ if(pairingBusy)return;
+ const code=$("ysqPairInput").value.trim().toLowerCase().replace(/[\s-]/g,"");
+ if(!/^[a-f0-9]{32}$/.test(code)){say("ysqPairStatus","Informe o código de conexão completo.");return;}
+ if(records.length){say("ysqPairStatus","Este aparelho já possui avaliações próprias. O acesso atual foi preservado.");return;}
+ pairingBusy=true;const b=$("ysqPairConnect"),createBtn=$("testarYSQ");b.disabled=true;createBtn.disabled=true;
+ say("ysqPairStatus","Vinculando aparelho...");
+ try{
+  const result=await api("pair_redeem",{code},true);
+  if(!/^[a-f0-9]{64}$/.test(result.admin_key||""))throw Error("Falha ao confirmar o vínculo.");
+  localStorage.setItem(KEY,result.admin_key);
+  $("ysqPairInput").value="";
+  say("ysqPairStatus","Aparelho conectado. Carregando avaliações...");
+  location.reload();
+ }catch(e){say("ysqPairStatus",e.message);b.disabled=false;createBtn.disabled=false;pairingBusy=false;}
+}
 async function api(action,data={},manager=false){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...data,...(manager?{admin_key:key()}:{})})});const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||"Erro ao conectar ao serviço");return v;}
 const expandedIds=new Set();
 let syncing=false,loading=false,driveError="";
@@ -145,7 +184,7 @@ function card(a){
 }
 function renderRecords(){
  const area=$("listaDemo");area.replaceChildren();
- if(!records.length){area.textContent="Nenhuma avaliação cadastrada.";return;}
+ if(!records.length){area.textContent="Nenhuma avaliação vinculada a este aparelho. Se você já possui avaliações em outro dispositivo, use Conectar dispositivos.";return;}
  for(const a of records)area.append(card(a));
 }
 async function load(){
@@ -319,7 +358,9 @@ async function init(){
  $("anterior").onclick=()=>{if(step>0){step--;question();}};
  $("avancar").onclick=next;$("iniciar").onclick=iniciarPerguntas;
  if(new URL(location.href).searchParams.has("token")){await open();return;}
- $("admin").classList.remove("hidden");$("testarYSQ").onclick=create;$("atualizarLab").onclick=load;await load();
+ $("admin").classList.remove("hidden");$("testarYSQ").onclick=create;$("atualizarLab").onclick=load;
+ $("ysqPairIssue").onclick=issuePairCode;$("ysqPairCopy").onclick=copyPairCode;$("ysqPairConnect").onclick=connectPair;
+ await load();
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)void load();});
  setInterval(()=>{if(!document.hidden&&!loading)void load();},30000);
 }
