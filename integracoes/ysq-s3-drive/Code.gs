@@ -157,8 +157,8 @@ function ysqCSV(a){
     if(!Number.isInteger(v)||v<1||v>6)throw new Error("Resposta inválida na questão "+(i+1));
     rows.push([i+1,YSQ_QUESTOES[i],v,YSQ_ESCALA[v-1]]);
   }
-  rows.push([],["CORREÇÃO DOS 18 ESQUEMAS"],["Esquema","Itens","Soma","Média"]);
-  a.resultados.forEach(x=>rows.push([x.nome,(x.itens||[]).join("-"),x.soma,x.media]));
+  rows.push([],["CORREÇÃO DOS 18 ESQUEMAS"],["Esquema","Soma","Média","Itens"]);
+  a.resultados.forEach(x=>rows.push([x.nome,x.soma,x.media,(x.itens||[]).join("-")]));
   const csv=rows.map(r=>r.map(v=>{
     const value=String(v===null||v===undefined?"":v);
     const safe=/^[=+@\t\r]/.test(value)?"'"+value:value;
