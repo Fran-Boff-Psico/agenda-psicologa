@@ -2728,33 +2728,16 @@ async function executarSalvamentoPorEscopo(pacienteId, dataOriginalISO, novaData
 }
 
 
-async function buscarBaseFinanceira() {
+async function buscarBaseFinanceira(inicio = null, fim = null) {
     if (!bancoDados) return null;
-    const { data: pacientes, error: erroPacientes } = await bancoDados.from('pacientes').select('id, nome, status').order('nome');
-    const { data: planos, error: erroPlanos } = await bancoDados.from('planos_atendimento').select('*');
-    if (erroPacientes) throw erroPacientes;
-    if (erroPlanos) throw erroPlanos;
-
-    // Lê todos os agendamentos; a consulta sem paginação corta resultados após 1.000 linhas.
-    // Operação somente de leitura, sem modificar sessões ou valores existentes.
-    const agendamentos = [];
-    const tamanhoPagina = 1000;
-    for (let indice = 0; ; indice += tamanhoPagina) {
-        const { data: pagina, error: erroPagina } = await bancoDados
-            .from('agendamentos')
-            .select('*')
-            .order('id', { ascending: true })
-            .range(indice, indice + tamanhoPagina - 1);
-        if (erroPagina) throw erroPagina;
-        if (!Array.isArray(pagina)) throw new Error('Falha ao consultar todos os agendamentos.');
-        agendamentos.push(...pagina);
-        if (pagina.length < tamanhoPagina) break;
-    }
-    return {
-        pacientes: pacientes || [],
-        planos: planos || [],
-        agendamentos
-    };
+    const [pacientesResposta, planosResposta, agendamentos] = await Promise.all([
+        bancoDados.from('pacientes').select('id, nome, status').order('nome'),
+        bancoDados.from('planos_atendimento').select('*'),
+        consultarAgendamentosPorPeriodo(inicio ? formatarDataISO(inicio) : '', fim ? formatarDataISO(fim) : '')
+    ]);
+    if (pacientesResposta.error) throw pacientesResposta.error;
+    if (planosResposta.error) throw planosResposta.error;
+    return { pacientes: pacientesResposta.data || [], planos: planosResposta.data || [], agendamentos };
 }
 
 function montarOcorrenciasFinanceiras(base, dataInicio, dataFim, pacienteFiltro = '', incluirHistoricoDeInativos = false) {
@@ -2915,9 +2898,9 @@ function atualizarTitulosDashboardPorPeriodo() {
 async function atualizarIndicadoresFinanceirosDashboard() {
     try {
         await sincronizarFinanceiroComBanco();
-        const base = await buscarBaseFinanceira();
-        if (!base) return;
         const periodo = obterPeriodoFinanceiroDashboard();
+        const base = await buscarBaseFinanceira(periodo.inicio, periodo.fim);
+        if (!base) return;
         const contasReceber = filtrarContasParaRelatorio(contasNoPeriodo('receber', periodo.inicio, periodo.fim, base), base);
         const contasPagar = filtrarContasDePacientesAtivos(contasNoPeriodo('pagar', periodo.inicio, periodo.fim, base), base);
         const ocorrencias = montarOcorrenciasFinanceiras(base, periodo.inicio, periodo.fim, '', true).concat(transformarContasReceberEmLinhas(contasReceber));
@@ -3350,7 +3333,7 @@ async function gerarRelatorioFinanceiro() {
         inicioInput.value = formatarDataISO(inicio);
         fimInput.value = formatarDataISO(fim);
 
-        const base = await buscarBaseFinanceira();
+        const base = await buscarBaseFinanceira(inicio, fim);
         const filtroRegistrosManuais = selectPaciente.value === 'reg_manual';
         const pacienteFiltro = filtroRegistrosManuais ? '' : selectPaciente.value;
         const statusFiltro = filtroStatusAtendimento.value;
@@ -3570,7 +3553,7 @@ async function gerarHistoricoAgendamentos() {
     fimInput.value = formatarDataISO(fim);
     const haviaConteudo = iniciarAtualizacaoSemApagar(resultado, 'Consultando agendamentos...');
     try {
-        const base = await buscarBaseFinanceira();
+        const base = await buscarBaseFinanceira(inicio, fim);
         const paciente = document.getElementById('historicoAgendamentosPaciente')?.value || '';
         const status = document.getElementById('historicoAgendamentosStatus')?.value || '';
         const modalidade = document.getElementById('historicoAgendamentosModalidade')?.value || '';
@@ -4016,7 +3999,7 @@ async function carregarTelaContas(tipo) {
     let linhas = [];
     let baseFinanceira = null;
     if (bancoDados) {
-        baseFinanceira = await buscarBaseFinanceira();
+        baseFinanceira = await buscarBaseFinanceira(periodo.inicio, periodo.fim);
         if (tipo === 'receber') preencherFiltroPacienteContasReceber(baseFinanceira.pacientes || []);
         // Contas a Receber é uma consulta financeira histórica: conserva as
         // sessões e os saldos de pacientes inativos em datas já passadas.
