@@ -193,9 +193,13 @@ async function files(a){
  if(!Array.isArray(a.respostas)||!Array.isArray(a.resultados))throw Error("Sem respostas");
  const js=window.jspdf?.jsPDF;if(!js)throw Error("Gerador de PDF não carregado");
  const logo=await obterLogoPDFYSQ();
- function pdf(title){const p=new js({unit:"mm",format:"a4"});let y=20;
+ function pdf(title){const p=new js({unit:"mm",format:"a4"});let y=47;
+ p.addImage(logo,"PNG",18,9,34,27);
+ p.setFont("helvetica","bold");p.setFontSize(19);p.setTextColor(55,106,101);p.text("Franciele Boff",59,21);
+ p.setFontSize(9);p.text("Psicóloga | CRP 07/42161",59,29);p.setTextColor(23,32,51);
+ p.setDrawColor(55,106,101);p.line(18,40,192,40);
  const add=s=>{p.setFont("helvetica","normal");p.setFontSize(10);for(const line of p.splitTextToSize(String(s),175)){if(y>274){p.addPage();y=20;}p.text(line,18,y);y+=6;}};
- add("Franciele Boff de Lima | Psicóloga CRP 07/42161");add(title);
+ p.setFont("helvetica","bold");p.setFontSize(12);p.text(title,18,y);y+=10;
  const inf=a.identificacao||{};
  add("ID da avaliação: "+a.id);
  add("Nome: "+(inf.nome||a.paciente_nome));
