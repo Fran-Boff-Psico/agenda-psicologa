@@ -1121,7 +1121,20 @@ async function carregarAgendaSemanal() {
     try {
         const { data: pacientes } = await bancoDados.from('pacientes').select('id, nome, status');
         const { data: planos } = await bancoDados.from('planos_atendimento').select('*').eq('ativo', true);
-        const { data: agendamentos } = await bancoDados.from('agendamentos').select('*');
+        // Carrega todas as páginas: a consulta padrão do Supabase traz no máximo 1.000 registros.
+        const agendamentos = [];
+        const tamanhoPaginaAgenda = 1000;
+        for (let inicioPaginaAgenda = 0; ; inicioPaginaAgenda += tamanhoPaginaAgenda) {
+            const { data: paginaAgenda, error: erroPaginaAgenda } = await bancoDados
+                .from('agendamentos')
+                .select('*')
+                .order('id', { ascending: true })
+                .range(inicioPaginaAgenda, inicioPaginaAgenda + tamanhoPaginaAgenda - 1);
+            if (erroPaginaAgenda) throw erroPaginaAgenda;
+            if (!Array.isArray(paginaAgenda)) throw new Error('Falha ao consultar os agendamentos');
+            agendamentos.push(...paginaAgenda);
+            if (paginaAgenda.length < tamanhoPaginaAgenda) break;
+        }
 
         const hoje = new Date();
         const mapaPacientes = {};
