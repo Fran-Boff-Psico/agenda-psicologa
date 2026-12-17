@@ -212,7 +212,7 @@ async function files(a){
  result.add("Resultados descritivos, não equivalem a diagnóstico.");
  const inf=a.identificacao||{};
  const identificacaoCSV=[["Campo","Informação"],["ID da avaliação",a.id],["Nome",inf.nome||a.paciente_nome],["Idade",inf.idade||""],["Data",inf.data||""],["Estado Civil",inf.estado_civil||""],["Grau de Instrução",inf.grau_instrucao||""],["Profissão",inf.profissao||""],[]];
- const csv=[...identificacaoCSV,["Questão","Afirmação","Resposta","Descrição da resposta"],...a.respostas.map((v,i)=>[i+1,Q[i],v,scale[v-1]]),[],["Esquema","Itens","Soma","Média"],...a.resultados.map(x=>[x.nome,x.itens.join("-"),x.soma,x.media])].map(row=>row.map(v=>{const t=String(v??"");const safe=/^[=+@\t\r]/.test(t)?("'"+t):t;return '"'+safe.replace(/"/g,'""')+'"';}).join(";")).join("\r\n");
+ const csv=[...identificacaoCSV,["Questão","Afirmação","Resposta","Descrição da resposta"],...a.respostas.map((v,i)=>[i+1,Q[i],v,scale[v-1]]),[],["Esquema","Soma","Média","Itens"],...a.resultados.map(x=>[x.nome,x.soma,x.media,x.itens.join("-")])].map(row=>row.map(v=>{const t=String(v??"");const safe=/^[=+@\t\r]/.test(t)?("'"+t):t;return '"'+safe.replace(/"/g,'""')+'"';}).join(";")).join("\r\n");
  const stem="YSQ-S3_"+a.id;
  return [
   {name:stem+"_Correcao.pdf",blob:result.p.output("blob"),mime:"application/pdf"},
