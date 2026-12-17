@@ -50,6 +50,43 @@ function statusDrive(){
  else if(connected)status.textContent=pending?"Google Drive conectado. "+pending+" avaliação(ões) aguardando envio automático.":"Google Drive conectado. Avaliações concluídas sincronizadas.";
  else status.textContent=pending?"Há "+pending+" avaliação(ões) salva(s) aguardando arquivamento automático pelo Apps Script.":"As avaliações ficam salvas no sistema. A integração automática utiliza o Apps Script da clínica.";
 }
+
+function urlAvaliacao(token){
+ const link=new URL("ysq-s3.html",location.href);
+ link.searchParams.set("token",token);
+ return link.href;
+}
+async function copiarLinkYSQ(url){
+ try{await navigator.clipboard.writeText(url);say("adminAviso","Link copiado.");}
+ catch(e){prompt("Copie o link:",url);}
+}
+async function reemitirLinkYSQ(a){
+ if(!confirm("Criar outro link para esta avaliação? O link anterior será invalidado, mas a avaliação e seu ID serão mantidos."))return;
+ try{await api("renew",{id:a.id},true);expandedIds.add(a.id);await load();say("adminAviso","Novo link disponível para copiar.");}
+ catch(e){say("adminAviso","Falha ao reemitir o link: "+e.message);}
+}
+async function compartilharPDFYSQ(a){
+ let novaAba=null;
+ try{
+  const shareSupported=typeof navigator.share==="function"&&typeof navigator.canShare==="function";
+  if(!shareSupported)novaAba=window.open("about:blank","_blank");
+  const documentos=await files(a);
+  const pdf=documentos.find(f=>f.mime==="application/pdf");
+  if(!pdf)throw Error("PDF não disponível.");
+  const arquivo=new File([pdf.blob],pdf.name,{type:"application/pdf"});
+  if(shareSupported&&navigator.canShare({files:[arquivo]})){
+   try{await navigator.share({title:"Correção YSQ-S3",files:[arquivo]});return;}
+   catch(e){if(e.name==="AbortError")return;}
+  }
+  const url=URL.createObjectURL(pdf.blob);
+  if(novaAba&&!novaAba.closed){novaAba.location.href=url;novaAba.focus();}
+  else{
+   const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";
+   document.body.append(a);a.click();a.remove();
+  }
+  setTimeout(()=>URL.revokeObjectURL(url),120000);
+ }catch(e){if(novaAba&&!novaAba.closed)novaAba.close();say("adminAviso","Não foi possível compartilhar o PDF: "+e.message);}
+}
 function card(a){
  const el=document.createElement("article");el.className="assessment";el.dataset.assessmentId=a.id;
  const head=button("",()=>{const open=!expandedIds.has(a.id);if(open)expandedIds.add(a.id);else expandedIds.delete(a.id);head.setAttribute("aria-expanded",String(open));details.hidden=!open;},"ysq-record-head");
@@ -65,13 +102,34 @@ function card(a){
  const id=document.createElement("p");id.className="ysq-record-id";id.textContent="ID da avaliação: "+a.id;details.append(id);
  const status=document.createElement("p");status.className="muted";
  status.textContent=a.drive_delete_requested_at?"Exclusão solicitada · Aguardando o servidor":a.status==="concluido"?(a.drive_arquivado_em?"Concluída · Arquivada no Drive":"Concluída · Aguardando arquivamento automático"):"Avaliação pendente de resposta";details.append(status);
+ if(a.status==="pendente"&&!a.drive_delete_requested_at){
+  const pane=document.createElement("div");pane.className="ysq-pending-access";
+  if(a.link_token){
+   const link=urlAvaliacao(a.link_token);
+   const anchor=document.createElement("a");anchor.href=link;anchor.target="_blank";anchor.rel="noopener noreferrer";anchor.textContent=link;
+   pane.append(anchor);
+   pane.append(button("Copiar link",()=>copiarLinkYSQ(link),"secondary"));
+   const exp=document.createElement("small");exp.className="muted";exp.textContent="Válido até "+dateBR(a.expira_em);pane.append(exp);
+  }else{
+   const msg=document.createElement("p");msg.className="muted";msg.textContent="Link anterior não recuperável ou expirado. Reemita sem perder esta avaliação.";
+   pane.append(msg);
+   pane.append(button("Reemitir link",()=>reemitirLinkYSQ(a),"secondary"));
+  }
+  details.append(pane);
+ }
  if(a.status==="concluido"){
   const results=document.createElement("div");
   for(const r of a.resultados||[]){const p=document.createElement("div");p.className="ysq-record-score";p.textContent=r.nome+" — Soma: "+r.soma+" | Média: "+Number(r.media).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1});results.append(p);}
   details.append(results);
  }
  const actions=document.createElement("div");actions.className="ysq-record-actions";
- if(a.status==="concluido")actions.append(button("Baixar correção PDF e respostas CSV",()=>download(a)));
+ if(a.status==="concluido"){
+  actions.append(button("Baixar correção PDF e respostas CSV",()=>download(a)));
+  const compartilhar=button("Compartilhar PDF",()=>compartilharPDFYSQ(a),"secondary");
+  compartilhar.title="Compartilhar ou abrir o PDF";
+  compartilhar.textContent="↗ Compartilhar PDF";
+  actions.append(compartilhar);
+ }
  actions.append(button("Excluir avaliação",()=>deleteAssessment(a),"ysq-danger"));
  details.append(actions);el.append(details);
  return el;
