@@ -39,7 +39,7 @@ async function find(parent,name){
  const query="'"+parent+"' in parents and name = '"+name.replace(/\\/g,"\\\\").replace(/'/g,"\\'")+"' and trashed = false";
  let cursor="";
  do{
-  const qs=new URLSearchParams({q:query,fields:"nextPageToken,files(id,name,mimeType)",page_size:"100"});
+  const qs=new URLSearchParams({q:query,fields:"nextPageToken,files(id,name,mimeType)",pageSize:"100"});
   if(cursor)qs.set("pageToken",cursor);
   const results=await drive("/drive/v3/files?"+qs.toString());
   const match=(results.files||[]).find(x=>x.name===name);
