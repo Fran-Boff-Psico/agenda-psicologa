@@ -178,13 +178,6 @@ async function open(){
  $("admin").classList.add("hidden");$("paciente").classList.remove("hidden");
  $("ysqNome").value=d.paciente;$("ysqData").value=dataLocalISO();
 }
-function show(a){
- $("resultadosYSQ")?.remove();
- const panel=document.createElement("div");panel.className="card";panel.id="resultadosYSQ";
- const title=document.createElement("h2");title.textContent="Correção: "+a.paciente_nome;panel.append(title);
- for(const x of a.resultados||[]){const p=document.createElement("p");p.textContent=x.nome+" — Média: "+Number(x.media).toLocaleString("pt-BR",{minimumFractionDigits:1});panel.append(p);}
- $("listaDemo").before(panel);panel.scrollIntoView({behavior:"smooth",block:"start"});
-}
 function files(a){
  if(!Array.isArray(a.respostas)||!Array.isArray(a.resultados))throw Error("Sem respostas");
  const js=window.jspdf?.jsPDF;if(!js)throw Error("Gerador de PDF não carregado");
@@ -192,17 +185,18 @@ function files(a){
  const add=s=>{p.setFont("helvetica","normal");p.setFontSize(10);for(const line of p.splitTextToSize(String(s),175)){if(y>274){p.addPage();y=20;}p.text(line,18,y);y+=6;}};
  add("Franciele Boff de Lima | Psicóloga CRP 07/42161");add(title);
  const inf=a.identificacao||{};
+ add("ID da avaliação: "+a.id);
  add("Nome: "+(inf.nome||a.paciente_nome));
  add("Idade: "+(inf.idade||"Não informada")+" | Data: "+(inf.data||new Date(a.concluido_em).toLocaleDateString("pt-BR")));
  add("Estado Civil: "+(inf.estado_civil||"Não informado"));
  add("Grau de Instrução: "+(inf.grau_instrucao||"Não informado"));
  add("Profissão: "+(inf.profissao||"Não informada"));y+=7;return {p,add};}
- const answer=pdf("YSQ-S3 - Respostas completas");a.respostas.forEach((v,i)=>answer.add((i+1)+". "+Q[i]+"\nResposta "+v+" — "+scale[v-1]));
+
  const result=pdf("YSQ-S3 - Correção dos 18 esquemas");a.resultados.forEach(x=>result.add(x.nome+": Soma "+x.soma+" | Média "+x.media+" | Itens "+x.itens.join(",")));
  result.add("Resultados descritivos, não equivalem a diagnóstico.");
  const inf=a.identificacao||{};
- const identificacaoCSV=[["Campo","Informação"],["Nome",inf.nome||a.paciente_nome],["Idade",inf.idade||""],["Data",inf.data||""],["Estado Civil",inf.estado_civil||""],["Grau de Instrução",inf.grau_instrucao||""],["Profissão",inf.profissao||""],[]];
- const csv=[...identificacaoCSV,["Questão","Afirmação","Resposta"],...a.respostas.map((v,i)=>[i+1,Q[i],v]),[],["Esquema","Itens","Soma","Média"],...a.resultados.map(x=>[x.nome,x.itens.join("-"),x.soma,x.media])].map(row=>row.map(v=>{const t=String(v??"");const safe=/^[=+@\t\r]/.test(t)?("'"+t):t;return '"'+safe.replace(/"/g,'""')+'"';}).join(";")).join("\r\n");
+ const identificacaoCSV=[["Campo","Informação"],["ID da avaliação",a.id],["Nome",inf.nome||a.paciente_nome],["Idade",inf.idade||""],["Data",inf.data||""],["Estado Civil",inf.estado_civil||""],["Grau de Instrução",inf.grau_instrucao||""],["Profissão",inf.profissao||""],[]];
+ const csv=[...identificacaoCSV,["Questão","Afirmação","Resposta","Descrição da resposta"],...a.respostas.map((v,i)=>[i+1,Q[i],v,scale[v-1]]),[],["Esquema","Itens","Soma","Média"],...a.resultados.map(x=>[x.nome,x.itens.join("-"),x.soma,x.media])].map(row=>row.map(v=>{const t=String(v??"");const safe=/^[=+@\t\r]/.test(t)?("'"+t):t;return '"'+safe.replace(/"/g,'""')+'"';}).join(";")).join("\r\n");
  const stem="YSQ-S3_"+a.id;
  return [
   {name:stem+"_Correcao.pdf",blob:result.p.output("blob"),mime:"application/pdf"},
@@ -217,6 +211,8 @@ async function init(){
  $("avancar").onclick=next;$("iniciar").onclick=iniciarPerguntas;
  if(new URL(location.href).searchParams.has("token")){await open();return;}
  $("admin").classList.remove("hidden");$("testarYSQ").onclick=create;$("atualizarLab").onclick=load;$("conectarDriveYSQ").onclick=connectDrive;await load();
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&window.YSQLabDrive?.authorized())void load();});
+ setInterval(()=>{if(!document.hidden&&window.YSQLabDrive?.authorized()&&!loading&&!syncing)void load();},30000);
 }
 document.addEventListener("DOMContentLoaded",()=>init().catch(e=>{const el=$("erroGlobal");el.textContent=e.message;el.classList.remove("hidden");}));
 })();
