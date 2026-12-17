@@ -79,12 +79,28 @@ html.ysq-embedded .progress{background:#334155}
 html.ysq-embedded .progress span{background:#3b82f6}
 html.ysq-embedded .error{color:#fda4af}
 html.ysq-embedded .ok{color:#86efac}
+
+/* Avaliações compactas e expansíveis. */
+.ysq-record-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;border:0;background:transparent!important;color:inherit!important;padding:0!important;min-height:46px}
+.ysq-record-head:hover{filter:none!important}
+.ysq-record-head .ysq-record-title{display:flex;flex-direction:column;gap:5px;min-width:0}
+.ysq-record-head .ysq-record-title strong{font-size:15px}
+.ysq-record-head .ysq-record-title small{font-size:12px;color:#94a3b8}
+.ysq-record-chevron{flex:none;font-size:22px;font-weight:400;transform:rotate(0);transition:transform .15s}
+.ysq-record-head[aria-expanded="true"] .ysq-record-chevron{transform:rotate(180deg)}
+.ysq-record-detail{border-top:1px solid #475569;padding-top:14px;margin-top:10px}
+.ysq-record-detail[hidden]{display:none!important}
+.ysq-record-detail .ysq-record-id{font-size:12px;overflow-wrap:anywhere;opacity:.75}
+.ysq-record-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+html.ysq-embedded button.ysq-danger{background:#7f1d1d;border:1px solid #dc2626;color:#fee2e2}
+html.ysq-embedded button.ysq-danger:hover{background:#991b1b}
+.ysq-record-score{padding:9px 0;border-bottom:1px solid #475569;font-size:13px}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
 <script src="ysq-s3-questoes.js?v=20261216" defer></script>
-<script src="ysq-s3-lab-drive.js?v=20261216" defer></script>
-<script src="ysq-s3-lab-core.js?v=20261216-capa-identificacao-v1" defer></script><script>if(new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.classList.add('ysq-embedded');</script>
+<script src="ysq-s3-lab-drive.js?v=20261217-avaliacao-id-v1" defer></script>
+<script src="ysq-s3-lab-core.js?v=20261217-avaliacoes-compactas-v1" defer></script><script>if(new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.classList.add('ysq-embedded');</script>
 </head>
 <body><header><div><strong>Franciele Boff</strong><small>Psicóloga · CRP 07/42161</small></div><span class="tag">YSQ-S3</span></header>
 <main><section id="admin">
@@ -92,9 +108,10 @@ html.ysq-embedded .ok{color:#86efac}
 <p class="muted">90 perguntas obrigatórias · 18 esquemas · envio por link individual</p>
 <p>Crie uma aplicação, copie o link do paciente e acompanhe a conclusão.</p>
 <div class="form-group"><label for="nomeDemo">Nome do paciente da avaliação</label><input id="nomeDemo" maxlength="90" placeholder="Nome completo do paciente" autocomplete="off"></div>
-<div class="row" style="margin-top:18px"><button id="testarYSQ" type="button">Criar avaliação e gerar link</button><button id="atualizarLab" type="button" class="secondary">Atualizar resultados</button><button id="sincronizarLab" type="button" class="outline">Arquivar avaliações concluídas no Drive</button></div>
+<div class="row" style="margin-top:18px"><button id="testarYSQ" type="button">Criar avaliação e gerar link</button><button id="atualizarLab" type="button" class="secondary">Atualizar resultados</button><button id="conectarDriveYSQ" type="button" class="outline">Conectar Google Drive</button></div>
 <p id="novoLink" aria-live="polite" style="overflow-wrap:anywhere"></p>
-<p class="muted">Cada link permite uma única conclusão. Resultados registrados separadamente do cadastro e demais módulos da agenda.</p>
+<p id="driveStatusYSQ" class="muted" role="status">As avaliações são salvas no sistema. Para sincronizá-las automaticamente com a pasta do Google Drive, conecte a conta Google autorizada.</p>
+<p class="muted">Cada avaliação recebe um ID exclusivo. O link permite uma única conclusão.</p>
 </div>
 <div class="card"><h2>Avaliações realizadas</h2><p id="adminAviso" role="status"></p><div id="listaDemo"></div></div>
 </section>
