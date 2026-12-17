@@ -2720,13 +2720,30 @@ async function executarSalvamentoPorEscopo(pacienteId, dataOriginalISO, novaData
 
 async function buscarBaseFinanceira() {
     if (!bancoDados) return null;
-    const { data: pacientes } = await bancoDados.from('pacientes').select('id, nome, status').order('nome');
-    const { data: planos } = await bancoDados.from('planos_atendimento').select('*');
-    const { data: agendamentos } = await bancoDados.from('agendamentos').select('*');
+    const { data: pacientes, error: erroPacientes } = await bancoDados.from('pacientes').select('id, nome, status').order('nome');
+    const { data: planos, error: erroPlanos } = await bancoDados.from('planos_atendimento').select('*');
+    if (erroPacientes) throw erroPacientes;
+    if (erroPlanos) throw erroPlanos;
+
+    // Lê todos os agendamentos; a consulta sem paginação corta resultados após 1.000 linhas.
+    // Operação somente de leitura, sem modificar sessões ou valores existentes.
+    const agendamentos = [];
+    const tamanhoPagina = 1000;
+    for (let indice = 0; ; indice += tamanhoPagina) {
+        const { data: pagina, error: erroPagina } = await bancoDados
+            .from('agendamentos')
+            .select('*')
+            .order('id', { ascending: true })
+            .range(indice, indice + tamanhoPagina - 1);
+        if (erroPagina) throw erroPagina;
+        if (!Array.isArray(pagina)) throw new Error('Falha ao consultar todos os agendamentos.');
+        agendamentos.push(...pagina);
+        if (pagina.length < tamanhoPagina) break;
+    }
     return {
         pacientes: pacientes || [],
         planos: planos || [],
-        agendamentos: agendamentos || []
+        agendamentos
     };
 }
 
