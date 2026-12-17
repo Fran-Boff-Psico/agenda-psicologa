@@ -157,7 +157,7 @@ function ysqCSV(a){
     if(!Number.isInteger(v)||v<1||v>6)throw new Error("Resposta inválida na questão "+(i+1));
     rows.push([i+1,YSQ_QUESTOES[i],v,YSQ_ESCALA[v-1]]);
   }
-  rows.push([],["CORREÇÃO DOS 18 ESQUEMAS"],["Esquema","Soma","Média","Itens"]);
+  rows.push([],["CORREÇÃO DOS 18 ESQUEMAS"],["Esquema","Soma","Média","Questão"]);
   a.resultados.forEach(x=>rows.push([x.nome,x.soma,x.media,(x.itens||[]).join("-")]));
   const csv=rows.map(r=>r.map(v=>{
     const value=String(v===null||v===undefined?"":v);
@@ -201,27 +201,27 @@ function ysqPDF(a){
     header.setBorderWidth(0);
     const marca=header.getCell(0,0).getChild(0).asParagraph().appendInlineImage(ysqLogoPDF());
     const originalWidth=marca.getWidth(),originalHeight=marca.getHeight();
-    const width=92;
+    const width=150;
     marca.setWidth(width).setHeight(Math.round(originalHeight*width/originalWidth));
     const right=header.getCell(0,1);
     const brand=right.getChild(0).asParagraph();
     brand.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
-    brand.appendText("Franciele Boff").setFontFamily("Arial").setFontSize(19).setBold(true).setForegroundColor("#376A65");
+    brand.appendText("Franciele Boff").setFontFamily("Arial").setFontSize(23).setBold(true).setForegroundColor("#376A65");
     const subtitle=right.appendParagraph("Psicóloga | CRP 07/42161");
     subtitle.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
-    subtitle.editAsText().setFontFamily("Arial").setFontSize(9).setForegroundColor("#376A65");
-    body.appendParagraph("");
+    subtitle.editAsText().setFontFamily("Arial").setFontSize(11).setForegroundColor("#376A65");
     const title=body.appendParagraph("QUESTIONÁRIO DE ESQUEMAS DE YOUNG — YSQ-S3");
     title.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
-    title.editAsText().setFontFamily("Arial").setFontSize(12).setBold(true).setForegroundColor("#193E3C");
+    title.setSpacingBefore(5).setSpacingAfter(3);
+    title.editAsText().setFontFamily("Arial").setFontSize(16).setBold(true).setForegroundColor("#193E3C");
     const subtitle2=body.appendParagraph("CORREÇÃO DOS 18 ESQUEMAS");
     subtitle2.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
-    subtitle2.editAsText().setFontFamily("Arial").setFontSize(11).setBold(true).setForegroundColor("#376A65");
-    body.appendParagraph("");
+    subtitle2.setSpacingAfter(9);
+    subtitle2.editAsText().setFontFamily("Arial").setFontSize(13).setBold(true).setForegroundColor("#376A65");
     function detail(label,value){
       const text=label+": "+String(value===undefined||value===null?"":value);
       const p=body.appendParagraph(text);
-      p.setSpacingAfter(3);
+      p.setSpacingAfter(1);
       const t=p.editAsText();t.setFontFamily("Arial").setFontSize(10);
       t.setBold(0,label.length,true);
     }
@@ -232,22 +232,24 @@ function ysqPDF(a){
     detail("Estado civil",info.estado_civil||"Não informado");
     detail("Grau de instrução",info.grau_instrucao||"Não informado");
     detail("Profissão",info.profissao||"Não informada");
-    body.appendParagraph("");
-    const rows=[["Esquema","Soma","Média"]];
+    const rows=[["Esquema","Soma","Média","Questão"]];
     for(const x of a.resultados){
       const media=Number(x.media);
-      rows.push([String(x.nome),String(x.soma),isFinite(media)?media.toFixed(1).replace(".",","):"—"]);
+      rows.push([String(x.nome),String(x.soma),isFinite(media)?media.toFixed(1).replace(".",","):"—",(x.itens||[]).join("-")||"—"]);
     }
     const table=body.appendTable(rows);
     table.setBorderWidth(0.4);
+    [236,48,48,154].forEach((width,col)=>table.setColumnWidth(col,width));
     for(let row=0;row<rows.length;row++){
-      for(let col=0;col<3;col++){
+      for(let col=0;col<4;col++){
         const cell=table.getCell(row,col);
+        cell.setPaddingTop(2).setPaddingBottom(2).setPaddingLeft(4).setPaddingRight(4);
         cell.setBackgroundColor(row===0?"#E8F2EF":(row%2===0?"#F7FAF9":"#FFFFFF"));
         const text=cell.editAsText();
         text.setFontFamily("Arial").setFontSize(row===0?10:9);
         if(row===0)text.setBold(true).setForegroundColor("#376A65");
-        if(col>0)cell.getChild(0).asParagraph().setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+        const par=cell.getChild(0).asParagraph();par.setSpacingBefore(0).setSpacingAfter(0);
+        if(col>0)par.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
       }
     }
     body.appendParagraph("");
@@ -267,7 +269,7 @@ function ysqSalvar(a){
   const csvName="YSQ-S3_"+a.id+"_Perguntas_Respostas_Correcao.csv";
   // Gera a nova versão antes de colocar o PDF anterior na lixeira.
   // Não toca no CSV, nas respostas ou em outras avaliações do paciente.
-  if(!ysqArquivoExiste(folder,pdfName)||Number(a.drive_pdf_versao||1)<2){
+  if(!ysqArquivoExiste(folder,pdfName)||Number(a.drive_pdf_versao||1)<3){
     const novo=folder.createFile(ysqPDF(a));
     const antigos=folder.getFilesByName(pdfName);
     while(antigos.hasNext()){
@@ -276,7 +278,7 @@ function ysqSalvar(a){
     }
   }
   if(!ysqArquivoExiste(folder,csvName))folder.createFile(ysqCSV(a));
-  ysqBridge("saved",{id:a.id,folder_id:folder.getId(),pdf_version:2});
+  ysqBridge("saved",{id:a.id,folder_id:folder.getId(),pdf_version:3});
 }
 function ysqBuscarPasta(a){
   const root=DriveApp.getFolderById(YSQ_PASTA_RAIZ),id=ysqAvaliacaoNome(a);
@@ -318,7 +320,7 @@ function sincronizarYSQ(){
   const lock=LockService.getScriptLock();
   if(!lock.tryLock(3000))return;
   try{
-    const tasks=ysqBridge("pull",{});
+    const tasks=ysqBridge("pull",{pdf_version:3});
     for(const item of tasks.delete||[]){
       try{ysqExcluir(item);}catch(e){console.error("Falha ao excluir "+item.id+": "+e.message);ysqBridge("failed",{id:item.id,message:e.message});}
     }

@@ -87,6 +87,17 @@ async function compartilharPDFYSQ(a){
   setTimeout(()=>URL.revokeObjectURL(url),120000);
  }catch(e){if(novaAba&&!novaAba.closed)novaAba.close();say("adminAviso","Não foi possível compartilhar o PDF: "+e.message);}
 }
+const questoesResultado=r=>Array.isArray(r.itens)&&r.itens.length?r.itens.join("-"):"—";
+const mediaResultado=r=>Number(r.media).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1});
+function tabelaResultados(a){
+ const wrapper=document.createElement("div");wrapper.className="ysq-results-scroll";
+ const table=document.createElement("table");table.className="ysq-results-table";table.setAttribute("aria-label","Correção dos 18 esquemas");
+ const head=table.createTHead().insertRow();
+ for(const title of ["Esquema","Soma","Média","Questão"]){const cell=document.createElement("th");cell.scope="col";cell.textContent=title;head.append(cell);}
+ const body=table.createTBody();
+ for(const r of a.resultados||[]){const row=body.insertRow();for(const value of [r.nome,r.soma,mediaResultado(r),questoesResultado(r)])row.insertCell().textContent=value;}
+ wrapper.append(table);return wrapper;
+}
 function card(a){
  const el=document.createElement("article");el.className="assessment";el.dataset.assessmentId=a.id;
  const head=button("",()=>{const open=!expandedIds.has(a.id);if(open)expandedIds.add(a.id);else expandedIds.delete(a.id);head.setAttribute("aria-expanded",String(open));details.hidden=!open;},"ysq-record-head");
@@ -118,9 +129,7 @@ function card(a){
   details.append(pane);
  }
  if(a.status==="concluido"){
-  const results=document.createElement("div");
-  for(const r of a.resultados||[]){const p=document.createElement("div");p.className="ysq-record-score";p.textContent=r.nome+" — Soma: "+r.soma+" | Média: "+Number(r.media).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1});results.append(p);}
-  details.append(results);
+  details.append(tabelaResultados(a));
  }
  const actions=document.createElement("div");actions.className="ysq-record-actions";
  if(a.status==="concluido"){
@@ -257,29 +266,49 @@ async function files(a){
  if(!Array.isArray(a.respostas)||!Array.isArray(a.resultados))throw Error("Sem respostas");
  const js=window.jspdf?.jsPDF;if(!js)throw Error("Gerador de PDF não carregado");
  const logo=await obterLogoPDFYSQ();
- function pdf(title){const p=new js({unit:"mm",format:"a4"});let y=47;
- p.addImage(logo,"PNG",18,9,34,27);
- p.setFont("helvetica","bold");p.setFontSize(19);p.setTextColor(55,106,101);p.text("Franciele Boff",59,21);
- p.setFontSize(9);p.text("Psicóloga | CRP 07/42161",59,29);p.setTextColor(23,32,51);
- p.setDrawColor(55,106,101);p.line(18,40,192,40);
- const add=s=>{p.setFont("helvetica","normal");p.setFontSize(10);for(const line of p.splitTextToSize(String(s),175)){if(y>274){p.addPage();y=20;}p.text(line,18,y);y+=6;}};
- p.setFont("helvetica","bold");p.setFontSize(12);p.text(title,18,y);y+=10;
- const inf=a.identificacao||{};
+ const p=new js({unit:"mm",format:"a4",compress:true});
+ const margin=18,right=192,usable=right-margin;
+ const image=p.getImageProperties(logo),logoWidth=54,logoHeight=logoWidth*image.height/image.width;
+ const headerBottom=Math.max(12+logoHeight,34);
+ p.addImage(logo,"PNG",margin,12,logoWidth,logoHeight);
+ p.setFont("helvetica","bold");p.setFontSize(23);p.setTextColor(55,106,101);p.text("Franciele Boff",right,25,{align:"right"});
+ p.setFont("helvetica","normal");p.setFontSize(11);p.text("Psicóloga | CRP 07/42161",right,33,{align:"right"});
+ p.setDrawColor(55,106,101);p.line(margin,headerBottom+3,right,headerBottom+3);
+ let y=headerBottom+11;
+ p.setFont("helvetica","bold");p.setFontSize(16);p.setTextColor(25,62,60);
+ const titleLines=p.splitTextToSize("QUESTIONÁRIO DE ESQUEMAS DE YOUNG — YSQ-S3",usable);
+ for(const line of titleLines){p.text(line,105,y,{align:"center"});y+=6.5;}
+ p.setFontSize(13);p.setTextColor(55,106,101);p.text("CORREÇÃO DOS 18 ESQUEMAS",105,y,{align:"center"});y+=10;
+ function ensureSpace(height){if(y+height>278){p.addPage();y=19;return true;}return false;}
+ const add=s=>{p.setFont("helvetica","normal");p.setFontSize(10);p.setTextColor(23,32,51);for(const line of p.splitTextToSize(String(s),usable)){ensureSpace(5);p.text(line,margin,y);y+=5;}};
+ const info=a.identificacao||{};
  add("ID da avaliação: "+a.id);
- add("Nome: "+(inf.nome||a.paciente_nome));
- add("Idade: "+(inf.idade||"Não informada")+" | Data: "+(inf.data||new Date(a.concluido_em).toLocaleDateString("pt-BR")));
- add("Estado Civil: "+(inf.estado_civil||"Não informado"));
- add("Grau de Instrução: "+(inf.grau_instrucao||"Não informado"));
- add("Profissão: "+(inf.profissao||"Não informada"));y+=7;return {p,add};}
-
- const result=pdf("YSQ-S3 - Correção dos 18 esquemas");a.resultados.forEach(x=>result.add(x.nome+": Soma "+x.soma+" | Média "+Number(x.media).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+" | Itens "+x.itens.join(",")));
- result.add("Resultados descritivos, não equivalem a diagnóstico.");
+ add("Nome: "+(info.nome||a.paciente_nome));
+ add("Idade: "+(info.idade||"Não informada")+" | Data: "+(info.data||new Date(a.concluido_em).toLocaleDateString("pt-BR")));
+ add("Estado Civil: "+(info.estado_civil||"Não informado"));
+ add("Grau de Instrução: "+(info.grau_instrucao||"Não informado"));
+ add("Profissão: "+(info.profissao||"Não informada"));y+=3;
+ const widths=[79,21,21,53];
+ function tableRow(values,heading=false,index=0){
+  p.setFont("helvetica",heading?"bold":"normal");p.setFontSize(heading?10:9);
+  const lines=values.map((v,i)=>p.splitTextToSize(String(v),widths[i]-4));
+  const height=Math.max(6.8,...lines.map(l=>l.length*3.7+3));
+  if(ensureSpace(height)&&!heading){tableRow(["Esquema","Soma","Média","Questão"],true);p.setFont("helvetica","normal");p.setFontSize(9);}
+  p.setFillColor(...(heading?[232,242,239]:index%2?[247,250,249]:[255,255,255]));
+  p.setDrawColor(213,225,221);p.setLineWidth(.2);p.setTextColor(...(heading?[55,106,101]:[23,32,51]));
+  let x=margin;
+  widths.forEach((w,i)=>{p.rect(x,y,w,height,"FD");lines[i].forEach((line,j)=>p.text(line,i===0?x+2:x+w/2,y+3.8+j*3.7,{align:i===0?"left":"center"}));x+=w;});
+  y+=height;
+ }
+ tableRow(["Esquema","Soma","Média","Questão"],true);
+ a.resultados.forEach((r,i)=>tableRow([r.nome,r.soma,mediaResultado(r),questoesResultado(r)],false,i));
+ y+=6;add("Resultados descritivos, não equivalem a diagnóstico.");
  const inf=a.identificacao||{};
  const identificacaoCSV=[["Campo","Informação"],["ID da avaliação",a.id],["Nome",inf.nome||a.paciente_nome],["Idade",inf.idade||""],["Data",inf.data||""],["Estado Civil",inf.estado_civil||""],["Grau de Instrução",inf.grau_instrucao||""],["Profissão",inf.profissao||""],[]];
- const csv=[...identificacaoCSV,["Questão","Afirmação","Resposta","Descrição da resposta"],...a.respostas.map((v,i)=>[i+1,Q[i],v,scale[v-1]]),[],["Esquema","Soma","Média","Itens"],...a.resultados.map(x=>[x.nome,x.soma,x.media,x.itens.join("-")])].map(row=>row.map(v=>{const t=String(v??"");const safe=/^[=+@\t\r]/.test(t)?("'"+t):t;return '"'+safe.replace(/"/g,'""')+'"';}).join(";")).join("\r\n");
+ const csv=[...identificacaoCSV,["Questão","Afirmação","Resposta","Descrição da resposta"],...a.respostas.map((v,i)=>[i+1,Q[i],v,scale[v-1]]),[],["Esquema","Soma","Média","Questão"],...a.resultados.map(x=>[x.nome,x.soma,x.media,questoesResultado(x)])].map(row=>row.map(v=>{const t=String(v??"");const safe=/^[=+@\t\r]/.test(t)?("'"+t):t;return '"'+safe.replace(/"/g,'""')+'"';}).join(";")).join("\r\n");
  const stem="YSQ-S3_"+a.id;
  return [
-  {name:stem+"_Correcao.pdf",blob:result.p.output("blob"),mime:"application/pdf"},
+  {name:stem+"_Correcao.pdf",blob:p.output("blob"),mime:"application/pdf"},
   {name:stem+"_Perguntas_Respostas_Correcao.csv",blob:new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}),mime:"text/csv"}
  ];
 }

@@ -39,3 +39,10 @@ A partir desta atualização, a correção mostra **Soma → Média**, nesta ord
 O serviço identifica PDFs antigos pela coluna `drive_pdf_versao` e os atualiza automaticamente após o novo código ser salvo. A nova versão do PDF é criada primeiro e a anterior só então é movida para a lixeira da mesma conta, preservando a possibilidade de recuperação. **Respostas, CSVs, históricos e demais documentos não são alterados.**
 
 No Apps Script, use `testarIntegracaoYSQ` e consulte as execuções de `sincronizarYSQ` para confirmar que o Google Drive está acessível. Se houver erro ao buscar a imagem, o PDF antigo é mantido e a automação tentará novamente.
+
+
+## Atualização visual do PDF — versão 3
+
+A tela da Agenda e o PDF agora apresentam as quatro colunas **Esquema | Soma | Média | Questão**. A referência de Questão usa os números armazenados na correção, separados por hífen. O PDF tem logotipo proporcional ampliado e títulos maiores no cabeçalho. O CSV novo usa a mesma identificação de coluna; os CSVs já arquivados permanecem intactos, pois já contêm a referência.
+
+Para atualizar o arquivamento automático, substitua integralmente o Código.gs pelo Code.gs atual e salve. O acionador existente solicita a versão 3 e os PDFs antigos serão atualizados conforme a sincronização. Não é necessário recriar o gatilho nem alterar a chave.
