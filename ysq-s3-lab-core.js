@@ -48,7 +48,7 @@ function statusDrive(){
  if(syncing)status.textContent="Sincronização automática em andamento. "+pending+" avaliação(ões) pendente(s).";
  else if(driveError)status.textContent="Google Drive: "+driveError+" As avaliações permanecem salvas no sistema.";
  else if(connected)status.textContent=pending?"Google Drive conectado. "+pending+" avaliação(ões) aguardando envio automático.":"Google Drive conectado. Avaliações concluídas sincronizadas.";
- else status.textContent=pending?"Há "+pending+" avaliação(ões) salva(s) aguardando autorização do Google Drive. Clique em Conectar Google Drive para ativar a sincronização automática.":"As avaliações ficam salvas no sistema. Conecte o Google Drive para ativar o arquivamento automático.";
+ else status.textContent=pending?"Há "+pending+" avaliação(ões) salva(s) aguardando arquivamento automático pelo Apps Script.":"As avaliações ficam salvas no sistema. A integração automática utiliza o Apps Script da clínica.";
 }
 function card(a){
  const el=document.createElement("article");el.className="assessment";el.dataset.assessmentId=a.id;
