@@ -101,7 +101,7 @@ async function syncPending(){
  try{
   for(const a of pending){
    try{
-    await window.YSQLabDrive.save(a,files(a));
+    await window.YSQLabDrive.save(a,await files(a));
     done++;
    }catch(e){errors.push((a.identificacao?.nome||a.paciente_nome)+": "+e.message);}
   }
@@ -178,7 +178,7 @@ async function open(){
  $("admin").classList.add("hidden");$("paciente").classList.remove("hidden");
  $("ysqNome").value=d.paciente;$("ysqData").value=dataLocalISO();
 }
-function files(a){
+async function files(a){
  if(!Array.isArray(a.respostas)||!Array.isArray(a.resultados))throw Error("Sem respostas");
  const js=window.jspdf?.jsPDF;if(!js)throw Error("Gerador de PDF não carregado");
  function pdf(title){const p=new js({unit:"mm",format:"a4"});let y=20;
@@ -203,7 +203,7 @@ function files(a){
   {name:stem+"_Perguntas_Respostas_Correcao.csv",blob:new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}),mime:"text/csv"}
  ];
 }
-function download(a){try{for(const file of files(a)){const u=URL.createObjectURL(file.blob),link=document.createElement("a");link.href=u;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}}catch(e){say("adminAviso",e.message);}}
+async function download(a){try{for(const file of await files(a)){const u=URL.createObjectURL(file.blob),link=document.createElement("a");link.href=u;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}}catch(e){say("adminAviso",e.message);}}
 window.YSQLabCore={api,load};
 async function init(){
  if(!Array.isArray(Q)||Q.length!==90)throw Error("As 90 perguntas não carregaram");
