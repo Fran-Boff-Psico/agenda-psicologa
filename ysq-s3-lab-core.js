@@ -319,6 +319,7 @@ async function init(){
  $("anterior").onclick=()=>{if(step>0){step--;question();}};
  $("avancar").onclick=next;$("iniciar").onclick=iniciarPerguntas;
  if(new URL(location.href).searchParams.has("token")){await open();return;}
+ try{if(window.parent!==window&&window.parent.ysqWorkspaceReady)await window.parent.ysqWorkspaceReady;}catch(e){}
  $("admin").classList.remove("hidden");$("testarYSQ").onclick=create;$("atualizarLab").onclick=load;await load();
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)void load();});
  setInterval(()=>{if(!document.hidden&&!loading)void load();},30000);

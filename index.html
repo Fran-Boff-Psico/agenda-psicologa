@@ -4,6 +4,30 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Agenda Integrada</title>
+    <script>
+    // O endereço privado habilita a mesma agenda em qualquer aparelho sem formulário ou pareamento.
+    (function () {
+        const match = location.hash.match(/^#agenda-acesso=([a-f0-9]{64})$/);
+        if (!match) return;
+        const access = match[1];
+        history.replaceState(history.state, "", location.pathname + location.search);
+        window.ysqWorkspaceReady = (async () => {
+            try {
+                const response = await fetch("https://sasbkclofsnropssrafn.supabase.co/functions/v1/ysq-s3-lab", {
+                    method: "POST",
+                    headers: {"Content-Type":"application/json"},
+                    body: JSON.stringify({action:"workspace_access",admin_key:access})
+                });
+                if (!response.ok) throw new Error("Acesso indisponível");
+                localStorage.setItem("ysq_lab_manager_key_v1", access);
+                return true;
+            } catch (error) {
+                console.warn("Não foi possível habilitar o endereço privado da agenda.");
+                return false;
+            }
+        })();
+    })();
+    </script>
     <link rel="stylesheet" href="style.css?v=20261217-menu-testes-psicologicos">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -448,7 +472,7 @@
         <div id="avaliacoesPsicologicas" class="tela">
             <section class="documentos-container" aria-label="Avaliações Psicológicas — YSQ-S3">
                 <div class="documentos-cabecalho"><h3>Questionário de Esquemas de Young — YSQ-S3</h3></div>
-                <iframe id="frameYSQS3" class="frame-documento" src="ysq-s3.html?embedded=1&theme=dark-20261217&rev=ysq-resultados-questao-20261217" title="YSQ-S3 — Gerador de links e resultados" loading="lazy" allow="clipboard-write; web-share" referrerpolicy="same-origin" style="height:calc(100vh - 225px);min-height:680px;border:1px solid #475569;background:#0f172a"></iframe>
+                <iframe id="frameYSQS3" class="frame-documento" src="ysq-s3.html?embedded=1&theme=dark-20261217&rev=ysq-agenda-unificada-20261217" title="YSQ-S3 — Gerador de links e resultados" loading="lazy" allow="clipboard-write; web-share" referrerpolicy="same-origin" style="height:calc(100vh - 225px);min-height:680px;border:1px solid #475569;background:#0f172a"></iframe>
             </section>
         </div>
 
