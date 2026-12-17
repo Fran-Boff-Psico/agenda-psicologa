@@ -29,6 +29,80 @@ function iniciarPerguntas(){
 function key(){let k=localStorage.getItem(KEY);if(!k||!/^[a-f0-9]{64}$/.test(k)){k=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join("");localStorage.setItem(KEY,k);}return k;}
 function say(id,s){$(id).textContent=s;}
 async function api(action,data={},manager=false){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...data,...(manager?{admin_key:key()}:{})})});const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||"Erro ao conectar ao serviço");return v;}
+// Nomes do cadastro são consultados apenas quando a profissional usa o campo administrativo.
+function initPatientPicker(){
+ const input=$("nomeDemo"),picker=$("ysqPatientPicker"),list=$("ysqPatientOptions"),toggle=$("ysqPatientToggle"),edit=$("ysqEditPatientName");
+ if(!input||!picker||!list||!toggle||!edit)return;
+ let patients=[],fetchedAt=0,pending=null,opened=false,active=-1,shown=[],selected="",filter="",error="";
+ const normalize=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR").trim();
+ function choose(p){
+  input.value=p.nome;selected=p.nome;edit.hidden=false;close();input.blur();
+ }
+ function close(){
+  opened=false;list.hidden=true;input.setAttribute("aria-expanded","false");toggle.setAttribute("aria-expanded","false");
+  input.removeAttribute("aria-activedescendant");active=-1;
+ }
+ function highlight(index){
+  active=index;const options=list.querySelectorAll('[role="option"]');
+  options.forEach((el,i)=>el.setAttribute("aria-selected",String(i===active)));
+  const el=options[active];
+  if(el){input.setAttribute("aria-activedescendant",el.id);el.scrollIntoView({block:"nearest"});}
+  else input.removeAttribute("aria-activedescendant");
+ }
+ function render(){
+  if(!opened)return;
+  list.replaceChildren();active=-1;input.removeAttribute("aria-activedescendant");
+  const terms=normalize(filter).split(/\s+/).filter(Boolean);
+  shown=patients.filter(p=>terms.every(t=>normalize(p.nome).includes(t)));
+  if(!shown.length){
+   const msg=document.createElement("p");msg.className="ysq-patient-empty";msg.setAttribute("role","status");
+   msg.textContent=pending?"Carregando pacientes cadastrados...":error?"Não foi possível consultar o cadastro. Você pode digitar o nome.":filter?"Nenhum nome encontrado. Você pode digitar um nome diferente.":"Nenhum paciente cadastrado. Digite o nome.";
+   list.append(msg);return;
+  }
+  shown.forEach((p,i)=>{
+   const option=document.createElement("button");option.type="button";option.className="ysq-patient-option";option.id="ysqPatientOption"+i;
+   option.setAttribute("role","option");option.setAttribute("aria-selected","false");option.tabIndex=-1;
+   const name=document.createElement("span");name.textContent=p.nome;option.append(name);
+   if(p.inativo){const tag=document.createElement("small");tag.textContent="Inativo";option.append(tag);}
+   option.addEventListener("mousedown",e=>e.preventDefault());
+   option.addEventListener("click",()=>choose(p));
+   list.append(option);
+  });
+ }
+ async function refresh(){
+  if(pending||Date.now()-fetchedAt<30000)return;
+  error="";
+  pending=api("patients",{},true);
+  if(!patients.length)render();
+  try{
+   const r=await pending;
+   patients=(Array.isArray(r.pacientes)?r.pacientes:[]).filter(p=>typeof p.nome==="string"&&p.nome.trim()).map(p=>({nome:p.nome.trim(),inativo:!!p.inativo}));
+   patients.sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR",{sensitivity:"base"}));
+   fetchedAt=Date.now();
+  }catch(e){error=e.message||"Falha ao consultar";}
+  finally{pending=null;render();}
+ }
+ function openPicker(query=""){
+  filter=query;opened=true;list.hidden=false;input.setAttribute("aria-expanded","true");toggle.setAttribute("aria-expanded","true");
+  render();void refresh();
+ }
+ input.addEventListener("focus",()=>{if(!opened)openPicker(input.value===selected?"":input.value);});
+ input.addEventListener("click",()=>{if(!opened)openPicker(input.value===selected?"":input.value);});
+ input.addEventListener("input",()=>{edit.hidden=!input.value.trim();openPicker(input.value);});
+ toggle.onclick=()=>{if(opened)close();else openPicker("");};
+ edit.onclick=()=>{close();input.focus();input.select();};
+ input.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){close();return;}
+  if(e.key==="Tab"){close();return;}
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+   e.preventDefault();
+   if(!opened)openPicker(input.value===selected?"":input.value);
+   if(shown.length)highlight(e.key==="ArrowDown"?Math.min(active+1,shown.length-1):active<0?shown.length-1:Math.max(active-1,0));
+  }else if(e.key==="Enter"&&opened&&active>=0){e.preventDefault();choose(shown[active]);}
+ });
+ document.addEventListener("pointerdown",e=>{if(opened&&!picker.contains(e.target))close();});
+ picker.addEventListener("focusout",e=>{if(e.relatedTarget&&!picker.contains(e.relatedTarget))close();});
+}
 const expandedIds=new Set();
 let syncing=false,loading=false,driveError="";
 function button(title,fn,cls="secondary"){
@@ -320,7 +394,7 @@ async function init(){
  $("avancar").onclick=next;$("iniciar").onclick=iniciarPerguntas;
  if(new URL(location.href).searchParams.has("token")){await open();return;}
  try{if(window.parent!==window&&window.parent.ysqWorkspaceReady)await window.parent.ysqWorkspaceReady;}catch(e){}
- $("admin").classList.remove("hidden");$("testarYSQ").onclick=create;$("atualizarLab").onclick=load;await load();
+ $("admin").classList.remove("hidden");initPatientPicker();$("testarYSQ").onclick=create;$("atualizarLab").onclick=load;await load();
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)void load();});
  setInterval(()=>{if(!document.hidden&&!loading)void load();},30000);
 }

@@ -112,20 +112,55 @@ html.ysq-embedded .ysq-results-table tbody tr:nth-child(even){background:#1e293b
 .ysq-pending-access button{flex:none}
 .ysq-pending-access small{flex-basis:100%;line-height:1.4}
 @media(max-width:520px){.ysq-pending-access{align-items:stretch}.ysq-pending-access button{width:100%}}
+
+/* Busca editável de pacientes, exclusiva da área administrativa. */
+#admin .ysq-admin-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:16px}
+#admin .ysq-admin-actions button{width:100%;min-width:0;min-height:44px;padding:10px 12px;line-height:1.3;font-weight:600;font-size:14px}
+#admin .ysq-patient-picker{position:relative}
+#admin .ysq-name-row{display:flex;align-items:stretch;gap:6px}
+#admin .ysq-name-row input{min-width:0;flex:1;min-height:46px;font-size:16px}
+#admin .ysq-name-row button{min-width:46px;min-height:46px;padding:0 12px;flex:none;border:1px solid #aec7c0;font-size:20px}
+#admin .ysq-patient-options{margin-top:7px;max-height:260px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #aec7c0;border-radius:9px;background:#fff}
+#admin .ysq-patient-options[hidden],#admin .ysq-edit-name[hidden]{display:none!important}
+#admin .ysq-patient-option{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;width:100%;min-height:43px;padding:10px 12px;border-radius:0;border:0;border-bottom:1px solid #dbe6e1;background:transparent;color:inherit;font-size:14px;font-weight:500;line-height:1.3}
+#admin .ysq-patient-option:last-child{border-bottom:0}
+#admin .ysq-patient-option:hover,#admin .ysq-patient-option[aria-selected="true"]{background:#e7f0ee}
+#admin .ysq-patient-option small{font-size:11px;color:#638077;white-space:nowrap}
+#admin .ysq-patient-empty{font-size:13px;line-height:1.4;padding:12px;color:#638077;margin:0}
+#admin .ysq-edit-name{margin-top:6px;min-height:36px;padding:7px 9px;font-size:13px;font-weight:600;flex:none}
+html.ysq-embedded #admin .ysq-patient-options{background:#0f172a;border-color:#64748b}
+html.ysq-embedded #admin .ysq-patient-option{background:transparent;color:#f1f5f9;border-color:#334155}
+html.ysq-embedded #admin .ysq-patient-option:hover,html.ysq-embedded #admin .ysq-patient-option[aria-selected="true"]{background:#334155}
+html.ysq-embedded #admin .ysq-patient-option small,html.ysq-embedded #admin .ysq-patient-empty{color:#cbd5e1}
+@media(max-width:600px){
+ #admin .ysq-admin-actions{grid-template-columns:1fr;gap:8px;margin-top:12px}
+ #admin .ysq-admin-actions button{min-height:46px;font-size:14px;padding:11px 12px}
+ #admin .ysq-record-actions{display:grid;grid-template-columns:1fr;gap:7px}
+ #admin .ysq-record-actions button{width:100%;min-height:42px;font-size:13px;line-height:1.3}
+ #admin .ysq-patient-options{max-height:220px}
+}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
 <script src="ysq-s3-questoes.js?v=20261216" defer></script>
 
-<script src="ysq-s3-lab-core.js?v=20261217-agenda-unificada-v6" defer></script><script>if(new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.classList.add('ysq-embedded');</script>
+<script src="ysq-s3-lab-core.js?v=20261217-paciente-mobile-v7" defer></script><script>if(new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.classList.add('ysq-embedded');</script>
 </head>
 <body><header><div><strong>Franciele Boff</strong><small>Psicóloga · CRP 07/42161</small></div><span class="tag">YSQ-S3</span></header>
 <main><section id="admin">
 <div class="card"><h1>Avaliações Psicológicas · YSQ-S3</h1>
 <p class="muted">90 perguntas obrigatórias · 18 esquemas · envio por link individual</p>
 <p>Crie uma aplicação, copie o link do paciente e acompanhe a conclusão.</p>
-<div class="form-group"><label for="nomeDemo">Nome do paciente da avaliação</label><input id="nomeDemo" maxlength="90" placeholder="Nome completo do paciente" autocomplete="off"></div>
-<div class="row" style="margin-top:18px"><button id="testarYSQ" type="button">Criar avaliação e gerar link</button><button id="atualizarLab" type="button" class="secondary">Atualizar resultados</button></div>
+<div class="form-group ysq-patient-picker" id="ysqPatientPicker">
+<label for="nomeDemo">Nome do paciente da avaliação</label>
+<div class="ysq-name-row">
+<input id="nomeDemo" maxlength="90" placeholder="Buscar ou digitar nome" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="ysqPatientOptions" aria-expanded="false">
+<button type="button" class="secondary" id="ysqPatientToggle" aria-label="Mostrar pacientes cadastrados" aria-controls="ysqPatientOptions" aria-expanded="false">⌄</button>
+</div>
+<div class="ysq-patient-options" id="ysqPatientOptions" role="listbox" aria-label="Pacientes cadastrados" hidden></div>
+<button type="button" id="ysqEditPatientName" class="secondary ysq-edit-name" hidden>✎ Editar nome</button>
+</div>
+<div class="ysq-admin-actions"><button id="testarYSQ" type="button">Criar avaliação e gerar link</button><button id="atualizarLab" type="button" class="secondary">Atualizar resultados</button></div>
 <p id="novoLink" aria-live="polite" style="overflow-wrap:anywhere"></p>
 <p id="driveStatusYSQ" class="muted" role="status">As avaliações concluídas são registradas no sistema. O Google Drive será atualizado automaticamente pelo serviço integrado após a ativação inicial no Apps Script.</p>
 <p class="muted">Cada avaliação recebe um ID exclusivo. O link permite uma única conclusão.</p>
