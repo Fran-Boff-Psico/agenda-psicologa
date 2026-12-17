@@ -80,8 +80,15 @@ async function save(a,attachments){
 }
 async function remove(a){
  if(!authorized())throw Error("Conecte o Google Drive antes de excluir uma avaliação arquivada.");
- if(!a.drive_folder_id)return {removed:true};
- const id=a.drive_folder_id;
+ let id=a.drive_folder_id;
+ if(!id){
+  // Mesmo uma tentativa de envio interrompida pode ter criado uma pasta.
+  const patient=await find(ROOT,patientName(a));
+  const partial=patient?await find(patient.id,folderName(a)):null;
+  const legacy=await find(ROOT,safe(a.paciente_nome)+" - "+a.id.slice(0,8));
+  id=partial?.id||legacy?.id;
+  if(!id)return {removed:true};
+ }
  let meta;
  try{meta=await metadata(id);}
  catch(e){if(e.code===404)return {removed:true,alreadyMissing:true};throw e;}
