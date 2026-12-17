@@ -166,38 +166,115 @@ function ysqCSV(a){
   }).join(";")).join("\r\n");
   return Utilities.newBlob("\uFEFF"+csv,"text/csv;charset=UTF-8","YSQ-S3_"+a.id+"_Perguntas_Respostas_Correcao.csv");
 }
+function ysqLogoPDF(){
+  const urls=[
+    "https://fran-boff-psico.github.io/agenda-psicologa/assets/logo%20Prontu%C3%A1rio.png",
+    "https://raw.githubusercontent.com/Fran-Boff-Psico/agenda-psicologa/main/assets/logo%20Prontu%C3%A1rio.png"
+  ];
+  for(const url of urls){
+    try{
+      const response=UrlFetchApp.fetch(url,{muteHttpExceptions:true,followRedirects:true});
+      const blob=response.getBlob();
+      if(response.getResponseCode()===200&&blob.getBytes().length>300&&String(blob.getContentType()).includes("image/")){
+        return blob.setName("logo-franciele-ysq.png");
+      }
+    }catch(err){console.warn("Falha temporária ao ler logo YSQ: "+err.message);}
+  }
+  // Não publica um PDF sem a marca oficial; a automação tentará novamente.
+  throw new Error("Não foi possível carregar o logo padrão da clínica para o PDF.");
+}
 function ysqPDF(a){
   const info=a.identificacao||{},temp=DocumentApp.create("TEMP-YSQ-S3-"+a.id);
   try{
     const body=temp.getBody();
-    body.appendParagraph("QUESTIONÁRIO DE ESQUEMAS DE YOUNG — YSQ-S3").setHeading(DocumentApp.ParagraphHeading.HEADING1);
-    body.appendParagraph("CORREÇÃO DOS 18 ESQUEMAS").setHeading(DocumentApp.ParagraphHeading.HEADING2);
-    body.appendParagraph("Franciele Boff de Lima · Psicóloga · CRP 07/42161");
-    body.appendParagraph("Identificador da avaliação: "+a.id);
-    body.appendParagraph("Paciente: "+String(info.nome||a.paciente_nome));
-    body.appendParagraph("Data da conclusão: "+new Date(a.concluido_em).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}));
-    body.appendParagraph("Idade: "+(info.idade||"Não informada"));
-    body.appendParagraph("Data do questionário: "+(info.data||"Não informada"));
-    body.appendParagraph("Estado civil: "+(info.estado_civil||"Não informado"));
-    body.appendParagraph("Grau de instrução: "+(info.grau_instrucao||"Não informado"));
-    body.appendParagraph("Profissão: "+(info.profissao||"Não informada"));
+    body.setMarginTop(34);
+    body.setMarginBottom(38);
+    body.setMarginLeft(48);
+    body.setMarginRight(48);
+    body.setAttributes({
+      [DocumentApp.Attribute.FONT_FAMILY]:"Arial",
+      [DocumentApp.Attribute.FONT_SIZE]:10,
+      [DocumentApp.Attribute.FOREGROUND_COLOR]:"#172033"
+    });
+    // Identidade visual dos documentos clínicos: símbolo à esquerda e assinatura visual à direita.
+    const header=body.appendTable([["",""]]);
+    header.setBorderWidth(0);
+    const marca=header.getCell(0,0).getChild(0).asParagraph().appendInlineImage(ysqLogoPDF());
+    const originalWidth=marca.getWidth(),originalHeight=marca.getHeight();
+    const width=92;
+    marca.setWidth(width).setHeight(Math.round(originalHeight*width/originalWidth));
+    const right=header.getCell(0,1);
+    const brand=right.getChild(0).asParagraph();
+    brand.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
+    brand.appendText("Franciele Boff").setFontFamily("Arial").setFontSize(19).setBold(true).setForegroundColor("#376A65");
+    const subtitle=right.appendParagraph("Psicóloga | CRP 07/42161");
+    subtitle.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
+    subtitle.editAsText().setFontFamily("Arial").setFontSize(9).setForegroundColor("#376A65");
     body.appendParagraph("");
+    const title=body.appendParagraph("QUESTIONÁRIO DE ESQUEMAS DE YOUNG — YSQ-S3");
+    title.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+    title.editAsText().setFontFamily("Arial").setFontSize(12).setBold(true).setForegroundColor("#193E3C");
+    const subtitle2=body.appendParagraph("CORREÇÃO DOS 18 ESQUEMAS");
+    subtitle2.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+    subtitle2.editAsText().setFontFamily("Arial").setFontSize(11).setBold(true).setForegroundColor("#376A65");
+    body.appendParagraph("");
+    function detail(label,value){
+      const text=label+": "+String(value===undefined||value===null?"":value);
+      const p=body.appendParagraph(text);
+      p.setSpacingAfter(3);
+      const t=p.editAsText();t.setFontFamily("Arial").setFontSize(10);
+      t.setBold(0,label.length,true);
+    }
+    detail("Paciente",info.nome||a.paciente_nome);
+    detail("Data de conclusão",Utilities.formatDate(new Date(a.concluido_em),"America/Sao_Paulo","dd/MM/yyyy HH:mm"));
+    detail("Idade",info.idade||"Não informada");
+    detail("Data do questionário",info.data||"Não informada");
+    detail("Estado civil",info.estado_civil||"Não informado");
+    detail("Grau de instrução",info.grau_instrucao||"Não informado");
+    detail("Profissão",info.profissao||"Não informada");
+    body.appendParagraph("");
+    const rows=[["Esquema","Soma","Média"]];
     for(const x of a.resultados){
-      body.appendParagraph(x.nome+" — soma: "+x.soma+" | média: "+x.media+" | itens: "+(x.itens||[]).join(", "));
+      const media=Number(x.media);
+      rows.push([String(x.nome),String(x.soma),isFinite(media)?media.toFixed(1).replace(".",","):"—"]);
+    }
+    const table=body.appendTable(rows);
+    table.setBorderWidth(0.4);
+    for(let row=0;row<rows.length;row++){
+      for(let col=0;col<3;col++){
+        const cell=table.getCell(row,col);
+        cell.setBackgroundColor(row===0?"#E8F2EF":(row%2===0?"#F7FAF9":"#FFFFFF"));
+        const text=cell.editAsText();
+        text.setFontFamily("Arial").setFontSize(row===0?10:9);
+        if(row===0)text.setBold(true).setForegroundColor("#376A65");
+        if(col>0)cell.getChild(0).asParagraph().setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+      }
     }
     body.appendParagraph("");
-    body.appendParagraph("Resultado descritivo do instrumento; interpretação clínica sob responsabilidade da profissional.");
+    const footer=body.appendParagraph("Resultado descritivo do instrumento; interpretação clínica sob responsabilidade da profissional.");
+    footer.editAsText().setFontFamily("Arial").setFontSize(8).setItalic(true).setForegroundColor("#64748B");
+    const id=body.appendParagraph("Identificação da avaliação: "+a.id);
+    id.editAsText().setFontFamily("Arial").setFontSize(8).setForegroundColor("#64748B");
     temp.saveAndClose();
     return DriveApp.getFileById(temp.getId()).getAs(MimeType.PDF).setName("YSQ-S3_"+a.id+"_Correcao.pdf");
-  } finally {
-    try{DriveApp.getFileById(temp.getId()).setTrashed(true);}catch(e){console.warn(e);}
+  }finally{
+    try{DriveApp.getFileById(temp.getId()).setTrashed(true);}catch(err){console.warn(err);}
   }
 }
 function ysqSalvar(a){
   const folder=ysqPastaFilha(ysqPastaPaciente(a),ysqAvaliacaoNome(a));
   const pdfName="YSQ-S3_"+a.id+"_Correcao.pdf";
   const csvName="YSQ-S3_"+a.id+"_Perguntas_Respostas_Correcao.csv";
-  if(!ysqArquivoExiste(folder,pdfName))folder.createFile(ysqPDF(a));
+  // Gera a nova versão antes de colocar o PDF anterior na lixeira.
+  // Não toca no CSV, nas respostas ou em outras avaliações do paciente.
+  if(!ysqArquivoExiste(folder,pdfName)||Number(a.drive_pdf_versao||1)<2){
+    const novo=folder.createFile(ysqPDF(a));
+    const antigos=folder.getFilesByName(pdfName);
+    while(antigos.hasNext()){
+      const anterior=antigos.next();
+      if(anterior.getId()!==novo.getId())anterior.setTrashed(true);
+    }
+  }
   if(!ysqArquivoExiste(folder,csvName))folder.createFile(ysqCSV(a));
   ysqBridge("saved",{id:a.id,folder_id:folder.getId()});
 }
