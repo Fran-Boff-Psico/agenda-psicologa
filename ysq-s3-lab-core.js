@@ -178,9 +178,21 @@ async function open(){
  $("admin").classList.add("hidden");$("paciente").classList.remove("hidden");
  $("ysqNome").value=d.paciente;$("ysqData").value=dataLocalISO();
 }
+async function obterLogoPDFYSQ(){
+ const result=await fetch(new URL("assets/logo Prontuário.png",location.href));
+ if(!result.ok)throw Error("Logotipo padrão indisponível");
+ const blob=await result.blob();
+ return await new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(String(reader.result));
+  reader.onerror=()=>reject(new Error("Não foi possível ler o logotipo"));
+  reader.readAsDataURL(blob);
+ });
+}
 async function files(a){
  if(!Array.isArray(a.respostas)||!Array.isArray(a.resultados))throw Error("Sem respostas");
  const js=window.jspdf?.jsPDF;if(!js)throw Error("Gerador de PDF não carregado");
+ const logo=await obterLogoPDFYSQ();
  function pdf(title){const p=new js({unit:"mm",format:"a4"});let y=20;
  const add=s=>{p.setFont("helvetica","normal");p.setFontSize(10);for(const line of p.splitTextToSize(String(s),175)){if(y>274){p.addPage();y=20;}p.text(line,18,y);y+=6;}};
  add("Franciele Boff de Lima | Psicóloga CRP 07/42161");add(title);
