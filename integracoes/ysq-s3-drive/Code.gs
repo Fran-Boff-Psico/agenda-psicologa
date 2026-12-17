@@ -276,7 +276,7 @@ function ysqSalvar(a){
     }
   }
   if(!ysqArquivoExiste(folder,csvName))folder.createFile(ysqCSV(a));
-  ysqBridge("saved",{id:a.id,folder_id:folder.getId()});
+  ysqBridge("saved",{id:a.id,folder_id:folder.getId(),pdf_version:2});
 }
 function ysqBuscarPasta(a){
   const root=DriveApp.getFolderById(YSQ_PASTA_RAIZ),id=ysqAvaliacaoNome(a);
