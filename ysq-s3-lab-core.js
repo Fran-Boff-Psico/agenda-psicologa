@@ -130,7 +130,7 @@ async function deleteAssessment(a){
  let btn=$("listaDemo").querySelector('[data-assessment-id="'+a.id+'"] .ysq-danger');
  if(btn)btn.disabled=true;
  try{
-  if(a.status==="concluido"){
+  if(false){
    // A exclusão do registro só ocorre após conferir e excluir a pasta exclusiva no Drive.
    if(!window.YSQLabDrive.authorized())await window.YSQLabDrive.authorize();
    await window.YSQLabDrive.remove(a);
