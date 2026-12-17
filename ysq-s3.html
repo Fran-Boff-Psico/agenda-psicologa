@@ -27,6 +27,58 @@ html.ysq-embedded .card{margin:12px 0;box-shadow:0 4px 22px #153a3207}
 .ysq-escala p{margin:8px 0;line-height:1.55}
 @media(max-width:740px){.ysq-identificacao{grid-template-columns:1fr 1fr}.ysq-campo-nome{grid-column:span 2}.ysq-capa h1{font-size:20px}}
 @media(max-width:440px){.ysq-identificacao{grid-template-columns:1fr}.ysq-campo-nome{grid-column:span 1}.ysq-instrucoes p{text-align:left}.ysq-escala{padding:14px}}
+
+/* Painel integrado: mesmas cores escuras da agenda, sem alterar o questionário público. */
+html.ysq-embedded{
+  color-scheme:dark;
+  background:#0f172a;
+  color:#e2e8f0;
+}
+html.ysq-embedded body{background:#0f172a;color:#e2e8f0;min-height:100vh}
+html.ysq-embedded main{max-width:1050px}
+html.ysq-embedded .card{
+  background:#1e293b;
+  border:1px solid #475569;
+  box-shadow:0 4px 18px rgba(2,6,23,.18);
+  color:#f1f5f9;
+}
+html.ysq-embedded h1,html.ysq-embedded h2,
+html.ysq-embedded .question,html.ysq-embedded label,
+html.ysq-embedded strong{color:#f8fafc}
+html.ysq-embedded .muted{color:#cbd5e1}
+html.ysq-embedded input,html.ysq-embedded select,html.ysq-embedded textarea{
+  background:#0f172a;
+  border:1px solid #64748b;
+  color:#f8fafc;
+  color-scheme:dark;
+}
+html.ysq-embedded input::placeholder{color:#94a3b8;opacity:1}
+html.ysq-embedded input:focus-visible,html.ysq-embedded button:focus-visible{
+  outline:2px solid #60a5fa;outline-offset:2px;
+}
+html.ysq-embedded button{background:#2563eb;color:#fff}
+html.ysq-embedded button:hover:not(:disabled){filter:brightness(1.13)}
+html.ysq-embedded button.secondary{
+  background:#334155;color:#f8fafc;border:1px solid #64748b;
+}
+html.ysq-embedded button.outline{
+  background:#1e293b;color:#93c5fd;border:1px solid #60a5fa;
+}
+html.ysq-embedded .assessment,html.ysq-embedded .answer{
+  background:#172235;border-color:#475569;color:#e2e8f0;
+}
+html.ysq-embedded .answer:has(input:checked){
+  background:#173b55;border-color:#60a5fa;
+}
+html.ysq-embedded .answer input{accent-color:#3b82f6}
+html.ysq-embedded .result-list li{border-color:#475569}
+html.ysq-embedded .ysq-escala{
+  background:#172235;border-color:#475569;
+}
+html.ysq-embedded .progress{background:#334155}
+html.ysq-embedded .progress span{background:#3b82f6}
+html.ysq-embedded .error{color:#fda4af}
+html.ysq-embedded .ok{color:#86efac}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
