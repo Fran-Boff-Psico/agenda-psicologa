@@ -145,6 +145,12 @@ async function load(){
  try{
   const response=await api("list",{},true);
   records=response.aplicacoes||[];
+  const lastLink=$("novoLink");
+  const lastId=lastLink?.dataset.assessmentId;
+  if(lastId&&!records.some(a=>a.id===lastId&&a.status==="pendente"&&!a.drive_delete_requested_at)){
+   lastLink.replaceChildren();
+   delete lastLink.dataset.assessmentId;
+  }
   renderRecords();statusDrive();
  }catch(e){say("adminAviso","Não foi possível consultar as avaliações: "+e.message);}
  finally{loading=false;}
@@ -204,7 +210,7 @@ async function create(){
  const btn=$("testarYSQ");btn.disabled=true;
  try{const result=await api("create",{paciente_nome:name},true);
  const link=new URL("ysq-s3.html",location.href);link.searchParams.set("token",result.token);
- const holder=$("novoLink");holder.replaceChildren();
+ const holder=$("novoLink");holder.replaceChildren();holder.dataset.assessmentId=result.id;
  const p=document.createElement("p");p.textContent="Link individual criado para "+name+":";holder.append(p);
  const a=document.createElement("a");a.href=link.href;a.textContent=link.href;a.target="_blank";a.rel="noopener noreferrer";holder.append(a);
  holder.append(button("Copiar link",()=>navigator.clipboard.writeText(link.href).then(()=>say("adminAviso","Link copiado")).catch(()=>prompt("Copie o link:",link.href))));
