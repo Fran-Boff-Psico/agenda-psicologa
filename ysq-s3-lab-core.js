@@ -137,7 +137,7 @@ async function deleteAssessment(a){
   }
   await api("delete",{id:a.id},true);
   expandedIds.delete(a.id);
-  say("adminAviso","A avaliação selecionada foi excluída. As outras avaliações foram preservadas.");
+  say("adminAviso","Exclusão solicitada. A avaliação será removida após o serviço confirmar a exclusão da pasta correspondente.");
   await load();
  }catch(e){say("adminAviso","Exclusão não concluída: "+e.message+". Nenhuma outra avaliação foi alterada.");if(btn)btn.disabled=false;}
 }
