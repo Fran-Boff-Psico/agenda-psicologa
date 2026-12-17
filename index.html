@@ -5,6 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Agenda Integrada</title>
     <script>
+        // Consulta a mesma base de pacientes utilizada pelos documentos e pelo financeiro.
+        window.obterPacientesAgendaYSQ = async function () {
+            if (document.readyState === "loading") {
+                await new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, {once:true}));
+            }
+            if (typeof bancoDados === "undefined" || !bancoDados) throw new Error("Cadastro indisponível");
+            const {data,error} = await bancoDados.from("pacientes").select("nome, status").order("nome");
+            if (error) throw error;
+            return {pacientes:(data||[]).map(p=>({nome:String(p.nome||"").trim(),inativo:String(p.status||"").trim().toLowerCase().startsWith("inativo")})).filter(p=>p.nome)};
+        };
+    </script>
+    <script>
     // O endereço privado habilita a mesma agenda em qualquer aparelho sem formulário ou pareamento.
     (function () {
         const match = location.hash.match(/^#agenda-acesso=([a-f0-9]{64})$/);
@@ -472,7 +484,7 @@
         <div id="avaliacoesPsicologicas" class="tela">
             <section class="documentos-container" aria-label="Avaliações Psicológicas — YSQ-S3">
                 <div class="documentos-cabecalho"><h3>Questionário de Esquemas de Young — YSQ-S3</h3></div>
-                <iframe id="frameYSQS3" class="frame-documento" src="ysq-s3.html?embedded=1&theme=dark-20261217&rev=ysq-paciente-mobile-20261217" title="YSQ-S3 — Gerador de links e resultados" loading="lazy" allow="clipboard-write; web-share" referrerpolicy="same-origin" style="height:calc(100vh - 225px);min-height:680px;border:1px solid #475569;background:#0f172a"></iframe>
+                <iframe id="frameYSQS3" class="frame-documento" src="ysq-s3.html?embedded=1&theme=dark-20261217&rev=ysq-busca-paciente-20261217-2" title="YSQ-S3 — Gerador de links e resultados" loading="lazy" allow="clipboard-write; web-share" referrerpolicy="same-origin" style="height:calc(100vh - 225px);min-height:680px;border:1px solid #475569;background:#0f172a"></iframe>
             </section>
         </div>
 

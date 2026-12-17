@@ -28,12 +28,13 @@ function iniciarPerguntas(){
 
 function key(){let k=localStorage.getItem(KEY);if(!k||!/^[a-f0-9]{64}$/.test(k)){k=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join("");localStorage.setItem(KEY,k);}return k;}
 function say(id,s){$(id).textContent=s;}
-async function api(action,data={},manager=false){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...data,...(manager?{admin_key:key()}:{})})});const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||"Erro ao conectar ao serviço");return v;}
+async function api(action,data={},manager=false){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...data,...(manager?{admin_key:key()}:{})})});const v=await r.json().catch(()=>({}));if(!r.ok){const e=Error(v.error||"Erro ao conectar ao serviço");e.status=r.status;throw e;}return v;}
 // Nomes do cadastro são consultados apenas quando a profissional usa o campo administrativo.
 function initPatientPicker(){
  const input=$("nomeDemo"),picker=$("ysqPatientPicker"),list=$("ysqPatientOptions"),toggle=$("ysqPatientToggle"),edit=$("ysqEditPatientName");
- if(!input||!picker||!list||!toggle||!edit)return;
- let patients=[],fetchedAt=0,pending=null,opened=false,active=-1,shown=[],selected="",filter="",error="";
+ const status=$("ysqPatientStatus");
+ if(!input||!picker||!list||!toggle||!edit||!status)return;
+ let patients=[],fetchedAt=0,lastAttempt=0,pending=null,opened=false,active=-1,shown=[],selected="",filter="",error="";
  const normalize=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR").trim();
  function choose(p){
   input.value=p.nome;selected=p.nome;edit.hidden=false;close();input.blur();
@@ -52,11 +53,11 @@ function initPatientPicker(){
  function render(){
   if(!opened)return;
   list.replaceChildren();active=-1;input.removeAttribute("aria-activedescendant");
-  const terms=normalize(filter).split(/\s+/).filter(Boolean);
-  shown=patients.filter(p=>terms.every(t=>normalize(p.nome).includes(t)));
+  const query=normalize(filter);
+  shown=patients.filter(p=>!query||normalize(p.nome).includes(query));
   if(!shown.length){
    const msg=document.createElement("p");msg.className="ysq-patient-empty";msg.setAttribute("role","status");
-   msg.textContent=pending?"Carregando pacientes cadastrados...":error?"Não foi possível consultar o cadastro. Você pode digitar o nome.":filter?"Nenhum nome encontrado. Você pode digitar um nome diferente.":"Nenhum paciente cadastrado. Digite o nome.";
+   msg.textContent=pending?"Carregando pacientes cadastrados...":error?error:filter?"Nenhum nome encontrado. Você pode digitar um nome diferente.":"Nenhum paciente cadastrado. Digite o nome.";
    list.append(msg);return;
   }
   shown.forEach((p,i)=>{
@@ -69,17 +70,26 @@ function initPatientPicker(){
    list.append(option);
   });
  }
- async function refresh(){
-  if(pending||Date.now()-fetchedAt<30000)return;
-  error="";
-  pending=api("patients",{},true);
+ async function refresh(force=false){
+  if(pending||(!force&&(Date.now()-fetchedAt<30000||Date.now()-lastAttempt<10000)))return;
+  lastAttempt=Date.now();error="";status.hidden=true;status.textContent="";
+  pending=(async()=>{
+   // Dentro da agenda, utiliza diretamente o mesmo cadastro dos módulos existentes.
+   if(window.parent!==window&&typeof window.parent?.obterPacientesAgendaYSQ==="function"){
+    return await window.parent.obterPacientesAgendaYSQ();
+   }
+   return await api("patients",{},true);
+  })();
   if(!patients.length)render();
   try{
    const r=await pending;
    patients=(Array.isArray(r.pacientes)?r.pacientes:[]).filter(p=>typeof p.nome==="string"&&p.nome.trim()).map(p=>({nome:p.nome.trim(),inativo:!!p.inativo}));
    patients.sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR",{sensitivity:"base"}));
    fetchedAt=Date.now();
-  }catch(e){error=e.message||"Falha ao consultar";}
+  }catch(e){
+   error="Não foi possível consultar o cadastro. Toque na seta para tentar novamente.";
+   status.textContent=error;status.hidden=false;
+  }
   finally{pending=null;render();}
  }
  function openPicker(query=""){
@@ -89,7 +99,7 @@ function initPatientPicker(){
  input.addEventListener("focus",()=>{if(!opened)openPicker(input.value===selected?"":input.value);});
  input.addEventListener("click",()=>{if(!opened)openPicker(input.value===selected?"":input.value);});
  input.addEventListener("input",()=>{edit.hidden=!input.value.trim();openPicker(input.value);});
- toggle.onclick=()=>{if(opened)close();else openPicker("");};
+ toggle.onclick=()=>{if(opened&&!filter&&!error)close();else{openPicker("");if(error)void refresh(true);}};
  edit.onclick=()=>{close();input.focus();input.select();};
  input.addEventListener("keydown",e=>{
   if(e.key==="Escape"){close();return;}
@@ -100,8 +110,13 @@ function initPatientPicker(){
    if(shown.length)highlight(e.key==="ArrowDown"?Math.min(active+1,shown.length-1):active<0?shown.length-1:Math.max(active-1,0));
   }else if(e.key==="Enter"&&opened&&active>=0){e.preventDefault();choose(shown[active]);}
  });
- document.addEventListener("pointerdown",e=>{if(opened&&!picker.contains(e.target))close();});
- picker.addEventListener("focusout",e=>{if(e.relatedTarget&&!picker.contains(e.relatedTarget))close();});
+ document.addEventListener("pointerdown",e=>{
+  if(!opened||picker.contains(e.target))return;
+  const action=e.target.closest?.("#testarYSQ,#atualizarLab");
+  if(action||window.matchMedia?.("(pointer:fine)").matches)close();
+ });
+ // Pré-carrega o cadastro na área administrativa. O questionário do paciente não chama esta rotina.
+ void refresh();
 }
 const expandedIds=new Set();
 let syncing=false,loading=false,driveError="";
