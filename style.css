@@ -363,12 +363,15 @@ body.tela-abertura-ativa {
 
 .submenu-financeiro,
 .submenu-relatorios,
+.submenu-teste-psicologico,
 .submenu-documentos { display: none; margin: 0 8% 8px; padding-left: 8px; border-left: 2px solid rgba(255,255,255,0.3); }
 .submenu-financeiro.aberto,
 .submenu-relatorios.aberto,
+.submenu-teste-psicologico.aberto,
 .submenu-documentos.aberto { display: block; }
 .sidebar-menu .submenu-financeiro button,
 .sidebar-menu .submenu-relatorios button,
+.sidebar-menu .submenu-teste-psicologico button,
 .sidebar-menu .submenu-documentos button { width: 100%; margin: 2px 0; padding: 9px 10px; font-size: 0.86rem; }
 
 .financeiro-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 20px; }
