@@ -64,7 +64,7 @@ function card(a){
  const details=document.createElement("div");details.className="ysq-record-detail";details.hidden=!expandedIds.has(a.id);
  const id=document.createElement("p");id.className="ysq-record-id";id.textContent="ID da avaliação: "+a.id;details.append(id);
  const status=document.createElement("p");status.className="muted";
- status.textContent=a.status==="concluido"?(a.drive_arquivado_em?"Concluída · Arquivada no Drive":"Concluída · Aguardando sincronização automática"):"Avaliação pendente de resposta";details.append(status);
+ status.textContent=a.drive_delete_requested_at?"Exclusão solicitada · Aguardando o servidor":a.status==="concluido"?(a.drive_arquivado_em?"Concluída · Arquivada no Drive":"Concluída · Aguardando arquivamento automático"):"Avaliação pendente de resposta";details.append(status);
  if(a.status==="concluido"){
   const results=document.createElement("div");
   for(const r of a.resultados||[]){const p=document.createElement("div");p.className="ysq-record-score";p.textContent=r.nome+" — média: "+Number(r.media).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+" | soma: "+r.soma;results.append(p);}
