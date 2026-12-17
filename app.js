@@ -578,10 +578,11 @@ function montarControlesFiltroAgenda() {
     return `
         <div class="filtros-agenda" aria-label="Consultar período da agenda">
             <label class="sr-only" for="filtroAgendaInicio">Data inicial da agenda</label>
-            <input id="filtroAgendaInicio" type="date" value="${inicio}" title="Data inicial" onchange="aplicarFiltroAgenda()">
+            <input id="filtroAgendaInicio" type="date" value="${inicio}" title="Data inicial">
             <span class="filtros-agenda-separador">a</span>
             <label class="sr-only" for="filtroAgendaFim">Data final da agenda</label>
-            <input id="filtroAgendaFim" type="date" value="${fim}" title="Data final" onchange="aplicarFiltroAgenda()">
+            <input id="filtroAgendaFim" type="date" value="${fim}" title="Data final">
+            <button type="button" onclick="aplicarFiltroAgenda()" style="background:#2563eb;color:white;border:1px solid #578af5;border-radius:5px;min-height:25px;padding:3px 10px;cursor:pointer;font-weight:600" title="Pesquisar somente após informar as duas datas">Consultar</button>
             <button type="button" class="btn-limpar-filtro-agenda" title="Voltar para a semana atual" aria-label="Voltar para a semana atual" onclick="limparFiltroAgenda()">×</button>
         </div>
     `;
@@ -590,8 +591,11 @@ function montarControlesFiltroAgenda() {
 function aplicarFiltroAgenda() {
     const inicio = criarDataLocal(document.getElementById('filtroAgendaInicio')?.value);
     const fim = criarDataLocal(document.getElementById('filtroAgendaFim')?.value);
-    // A consulta só é aplicada depois que as duas datas forem informadas.
-    if (!inicio || !fim) return;
+    // Nunca iniciar a pesquisa enquanto o usuário estiver preenchendo as datas.
+    if (!inicio || !fim) {
+        alert('Informe a data inicial e a data final antes de consultar.');
+        return;
+    }
 
     const periodoOrdenado = inicio <= fim ? { inicio, fim } : { inicio: fim, fim: inicio };
     filtroAgendaAtivo = {
@@ -1129,10 +1133,14 @@ async function consultarAgendamentosPorPeriodo(inicioISO = '', fimISO = '') {
     return registros;
 }
 
+let sequenciaConsultaAgenda = 0;
 async function carregarAgendaSemanal() {
     const containerGeral = document.getElementById('grade-agenda-container');
     if (!containerGeral) return;
-    containerGeral.innerHTML = '<div style="padding: 10px;">Carregando compromissos organizados...</div>';
+    const idConsultaAgenda = ++sequenciaConsultaAgenda;
+    const temAgendaRenderizada = Boolean(containerGeral.querySelector('.semana-bloco'));
+    // Se houver uma agenda visível, ela permanece na tela durante a pesquisa.
+    if (!temAgendaRenderizada) containerGeral.innerHTML = '<div style="padding: 10px;">Carregando compromissos organizados...</div>';
 
     if (!bancoDados) return;
 
@@ -1312,10 +1320,18 @@ async function carregarAgendaSemanal() {
             });
             htmlSemanas += `</div></div>`;
         }
+        if (idConsultaAgenda !== sequenciaConsultaAgenda) return;
         containerGeral.innerHTML = htmlSemanas;
     } catch (err) {
+        if (idConsultaAgenda !== sequenciaConsultaAgenda) return;
         console.error('Falha na consulta completa da agenda:', err);
-        containerGeral.innerHTML = '<div role="alert" style="padding:14px;color:#a52734;background:#fff3f3;border:1px solid #d59a9a">Não foi possível carregar todos os agendamentos. Verifique a conexão e atualize. Nenhum registro foi alterado.</div>';
+        const mensagem = '<div role="alert" style="padding:14px;color:#a52734;background:#fff3f3;border:1px solid #d59a9a">Não foi possível completar a consulta. A agenda anterior foi preservada. Tente novamente.</div>';
+        if (temAgendaRenderizada) {
+            containerGeral.querySelector('[data-erro-consulta-agenda]')?.remove();
+            containerGeral.insertAdjacentHTML('afterbegin', '<div data-erro-consulta-agenda>'+mensagem+'</div>');
+        } else {
+            containerGeral.innerHTML = mensagem;
+        }
     }
 }
 
