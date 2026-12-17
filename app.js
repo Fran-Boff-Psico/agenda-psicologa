@@ -1415,16 +1415,16 @@ async function renderizarAgendaLivre() {
         const [pacientesResposta, planosResposta, agendamentosResposta] = await Promise.all([
             bancoDados.from('pacientes').select('id, nome, status'),
             bancoDados.from('planos_atendimento').select('*').eq('ativo', true),
-            bancoDados.from('agendamentos').select('*').gte('data', formatarDataISO(hoje)).lte('data', formatarDataISO(fimDaAnalise))
+            consultarAgendamentosPorPeriodo(formatarDataISO(hoje), formatarDataISO(fimDaAnalise))
         ]);
         if (pacientesResposta.error) throw pacientesResposta.error;
         if (planosResposta.error) throw planosResposta.error;
-        if (agendamentosResposta.error) throw agendamentosResposta.error;
+        // O auxiliar já verifica erros e garante que todas as páginas foram recebidas.
 
         const base = {
             pacientes: pacientesResposta.data || [],
             planos: planosResposta.data || [],
-            agendamentos: agendamentosResposta.data || []
+            agendamentos: agendamentosResposta
         };
         const ocorrencias = montarOcorrenciasFinanceiras(base, hoje, fimDaAnalise);
         const ocorrenciasPorData = ocorrencias.reduce((mapa, ocorrencia) => {
