@@ -203,10 +203,11 @@ function files(a){
  const inf=a.identificacao||{};
  const identificacaoCSV=[["Campo","Informação"],["Nome",inf.nome||a.paciente_nome],["Idade",inf.idade||""],["Data",inf.data||""],["Estado Civil",inf.estado_civil||""],["Grau de Instrução",inf.grau_instrucao||""],["Profissão",inf.profissao||""],[]];
  const csv=[...identificacaoCSV,["Questão","Afirmação","Resposta"],...a.respostas.map((v,i)=>[i+1,Q[i],v]),[],["Esquema","Itens","Soma","Média"],...a.resultados.map(x=>[x.nome,x.itens.join("-"),x.soma,x.media])].map(row=>row.map(v=>{const t=String(v??"");const safe=/^[=+@\t\r]/.test(t)?("'"+t):t;return '"'+safe.replace(/"/g,'""')+'"';}).join(";")).join("\r\n");
- const stem="YSQ-S3_"+a.id.slice(0,8);
- return [{name:stem+"_Respostas.pdf",blob:answer.p.output("blob"),mime:"application/pdf"},
- {name:stem+"_Correcao.pdf",blob:result.p.output("blob"),mime:"application/pdf"},
- {name:stem+"_Respostas.csv",blob:new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}),mime:"text/csv"}];
+ const stem="YSQ-S3_"+a.id;
+ return [
+  {name:stem+"_Correcao.pdf",blob:result.p.output("blob"),mime:"application/pdf"},
+  {name:stem+"_Perguntas_Respostas_Correcao.csv",blob:new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}),mime:"text/csv"}
+ ];
 }
 function download(a){try{for(const file of files(a)){const u=URL.createObjectURL(file.blob),link=document.createElement("a");link.href=u;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}}catch(e){say("adminAviso",e.message);}}
 window.YSQLabCore={api,load};
@@ -215,7 +216,7 @@ async function init(){
  $("anterior").onclick=()=>{if(step>0){step--;question();}};
  $("avancar").onclick=next;$("iniciar").onclick=iniciarPerguntas;
  if(new URL(location.href).searchParams.has("token")){await open();return;}
- $("admin").classList.remove("hidden");$("testarYSQ").onclick=create;$("atualizarLab").onclick=load;$("sincronizarLab").onclick=syncAll;await load();
+ $("admin").classList.remove("hidden");$("testarYSQ").onclick=create;$("atualizarLab").onclick=load;$("conectarDriveYSQ").onclick=connectDrive;await load();
 }
 document.addEventListener("DOMContentLoaded",()=>init().catch(e=>{const el=$("erroGlobal");el.textContent=e.message;el.classList.remove("hidden");}));
 })();
