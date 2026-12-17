@@ -210,9 +210,9 @@ async function init(){
  $("anterior").onclick=()=>{if(step>0){step--;question();}};
  $("avancar").onclick=next;$("iniciar").onclick=iniciarPerguntas;
  if(new URL(location.href).searchParams.has("token")){await open();return;}
- $("admin").classList.remove("hidden");$("testarYSQ").onclick=create;$("atualizarLab").onclick=load;$("conectarDriveYSQ").onclick=connectDrive;await load();
- document.addEventListener("visibilitychange",()=>{if(!document.hidden&&window.YSQLabDrive?.authorized())void load();});
- setInterval(()=>{if(!document.hidden&&window.YSQLabDrive?.authorized()&&!loading&&!syncing)void load();},30000);
+ $("admin").classList.remove("hidden");$("testarYSQ").onclick=create;$("atualizarLab").onclick=load;await load();
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)void load();});
+ setInterval(()=>{if(!document.hidden&&!loading)void load();},30000);
 }
 document.addEventListener("DOMContentLoaded",()=>init().catch(e=>{const el=$("erroGlobal");el.textContent=e.message;el.classList.remove("hidden");}));
 })();
