@@ -29,36 +29,117 @@ function iniciarPerguntas(){
 function key(){let k=localStorage.getItem(KEY);if(!k||!/^[a-f0-9]{64}$/.test(k)){k=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join("");localStorage.setItem(KEY,k);}return k;}
 function say(id,s){$(id).textContent=s;}
 async function api(action,data={},manager=false){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...data,...(manager?{admin_key:key()}:{})})});const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||"Erro ao conectar ao serviço");return v;}
-function card(item){const x=document.createElement("div");x.className="assessment";const h=document.createElement("strong");h.textContent=item.paciente_nome;x.append(h);const p=document.createElement("p");p.className="muted";p.textContent=(item.status==="concluido"?"Concluída":"Pendente")+" · "+new Date(item.criado_em).toLocaleString("pt-BR");x.append(p);return x;}
-function button(text,fn,cls="secondary"){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=text;b.onclick=fn;return b;}
-async function load(){
- const area=$("listaDemo");area.replaceChildren();
- try{records=(await api("list",{},true)).aplicacoes||[];
- if(!records.length){area.textContent="Nenhuma avaliação cadastrada.";return;}
- for(const a of records){const el=card(a);if(a.status==="concluido"){
-  const row=document.createElement("div");row.className="row";
-  row.append(button("Ver correção",()=>show(a)),button("Baixar relatórios",()=>download(a)));
-  row.append(button("Arquivar no Google Drive",async()=>{try{say("adminAviso","Enviando documentos...");await window.YSQLabDrive.save(a,files(a));say("adminAviso","Arquivos enviados ao Drive.");await load();}catch(e){say("adminAviso",e.message);}},"outline"));
-  el.append(row);
- }area.append(el);}
- }catch(e){say("adminAviso",e.message);}
+const expandedIds=new Set();
+let syncing=false,loading=false,driveError="";
+function button(title,fn,cls="secondary"){
+ const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=title;b.onclick=fn;return b;
 }
-async function syncAll(){
- const btn=$("sincronizarLab");btn.disabled=true;
+function dateBR(date){
+ if(!date)return "Sem data";
+ const d=new Date(date);
+ return Number.isNaN(d.getTime())?"Data indisponível":d.toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
+}
+function statusDrive(){
+ const status=$("driveStatusYSQ"),btn=$("conectarDriveYSQ");
+ if(!status||!btn)return;
+ const connected=window.YSQLabDrive?.authorized();
+ btn.hidden=!!connected;
+ const pending=records.filter(a=>a.status==="concluido"&&!a.drive_arquivado_em).length;
+ if(syncing)status.textContent="Sincronização automática em andamento. "+pending+" avaliação(ões) pendente(s).";
+ else if(driveError)status.textContent="Google Drive: "+driveError+" As avaliações permanecem salvas no sistema.";
+ else if(connected)status.textContent=pending?"Google Drive conectado. "+pending+" avaliação(ões) aguardando envio automático.":"Google Drive conectado. Avaliações concluídas sincronizadas.";
+ else status.textContent=pending?"Há "+pending+" avaliação(ões) salva(s) aguardando autorização do Google Drive. Clique em Conectar Google Drive para ativar a sincronização automática.":"As avaliações ficam salvas no sistema. Conecte o Google Drive para ativar o arquivamento automático.";
+}
+function card(a){
+ const el=document.createElement("article");el.className="assessment";el.dataset.assessmentId=a.id;
+ const head=button("",()=>{const open=!expandedIds.has(a.id);if(open)expandedIds.add(a.id);else expandedIds.delete(a.id);head.setAttribute("aria-expanded",String(open));details.hidden=!open;},"ysq-record-head");
+ head.setAttribute("aria-label","Expandir avaliação de "+(a.identificacao?.nome||a.paciente_nome));
+ head.setAttribute("aria-expanded",String(expandedIds.has(a.id)));
+ const title=document.createElement("span");title.className="ysq-record-title";
+ const name=document.createElement("strong");name.textContent=a.identificacao?.nome||a.paciente_nome;
+ const date=document.createElement("small");date.textContent=a.concluido_em?"Realizada: "+dateBR(a.concluido_em):"Criada: "+dateBR(a.criado_em);
+ title.append(name,date);
+ const arrow=document.createElement("span");arrow.className="ysq-record-chevron";arrow.textContent="⌄";arrow.setAttribute("aria-hidden","true");
+ head.append(title,arrow);el.append(head);
+ const details=document.createElement("div");details.className="ysq-record-detail";details.hidden=!expandedIds.has(a.id);
+ const id=document.createElement("p");id.className="ysq-record-id";id.textContent="ID da avaliação: "+a.id;details.append(id);
+ const status=document.createElement("p");status.className="muted";
+ status.textContent=a.status==="concluido"?(a.drive_arquivado_em?"Concluída · Arquivada no Drive":"Concluída · Aguardando sincronização automática"):"Avaliação pendente de resposta";details.append(status);
+ if(a.status==="concluido"){
+  const results=document.createElement("div");
+  for(const r of a.resultados||[]){const p=document.createElement("div");p.className="ysq-record-score";p.textContent=r.nome+" — média: "+Number(r.media).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+" | soma: "+r.soma;results.append(p);}
+  details.append(results);
+ }
+ const actions=document.createElement("div");actions.className="ysq-record-actions";
+ if(a.status==="concluido")actions.append(button("Baixar correção PDF e respostas CSV",()=>download(a)));
+ actions.append(button("Excluir avaliação",()=>deleteAssessment(a),"ysq-danger"));
+ details.append(actions);el.append(details);
+ return el;
+}
+function renderRecords(){
+ const area=$("listaDemo");area.replaceChildren();
+ if(!records.length){area.textContent="Nenhuma avaliação cadastrada.";return;}
+ for(const a of records)area.append(card(a));
+}
+async function load(){
+ if(loading)return;
+ loading=true;
  try{
-  if(!records.length)await load();
-  const pending=records.filter(a=>a.status==="concluido"&&!a.drive_arquivado_em);
-  if(!pending.length){say("adminAviso","Não há avaliações concluídas pendentes de arquivamento.");return;}
-  let saved=0,failed=0;
+  const response=await api("list",{},true);
+  records=response.aplicacoes||[];
+  renderRecords();statusDrive();
+ }catch(e){say("adminAviso","Não foi possível consultar as avaliações: "+e.message);}
+ finally{loading=false;}
+ if(window.YSQLabDrive?.authorized()&&!syncing)void syncPending();
+}
+async function syncPending(){
+ if(syncing||!window.YSQLabDrive?.authorized())return;
+ const pending=records.filter(a=>a.status==="concluido"&&!a.drive_arquivado_em);
+ if(!pending.length){statusDrive();return;}
+ syncing=true;driveError="";statusDrive();
+ let done=0;const errors=[];
+ try{
   for(const a of pending){
-   say("adminAviso","Arquivando "+(saved+failed+1)+" de "+pending.length+" avaliações...");
-   try{await window.YSQLabDrive.save(a,files(a));saved++;}
-   catch(e){console.warn("Falha no arquivamento YSQ",e);failed++;}
+   try{
+    await window.YSQLabDrive.save(a,files(a));
+    done++;
+   }catch(e){errors.push((a.identificacao?.nome||a.paciente_nome)+": "+e.message);}
   }
+  driveError=errors.length?errors.slice(0,2).join(" | "):"";
+  const result=await api("list",{},true);records=result.aplicacoes||[];
+  renderRecords();
+  if(done)say("adminAviso",done+" avaliação(ões) enviada(s) automaticamente para a pasta do Google Drive.");
+ }catch(e){driveError=e.message;}
+ finally{syncing=false;statusDrive();}
+}
+async function connectDrive(){
+ const btn=$("conectarDriveYSQ");btn.disabled=true;driveError="";
+ try{
+  await window.YSQLabDrive.authorize();
+  say("adminAviso","Google Drive conectado. A sincronização das avaliações concluídas será automática nesta sessão.");
   await load();
-  say("adminAviso",saved+" avaliações arquivadas. "+(failed?failed+" pendentes: confirme a conta Google e tente novamente.":""));
- }catch(e){say("adminAviso","Não foi possível arquivar: "+e.message);}
- finally{btn.disabled=false;}
+ }catch(e){driveError=e.message;say("adminAviso","Erro de autorização: "+e.message);}
+ finally{btn.disabled=false;statusDrive();}
+}
+async function deleteAssessment(a){
+ if(syncing){alert("Aguarde o término da sincronização antes de excluir.");return;}
+ const name=a.identificacao?.nome||a.paciente_nome;
+ const msg="Tem certeza que deseja EXCLUIR DEFINITIVAMENTE a avaliação de "+name+"?\n\nID: "+a.id+
+ "\n\nEsta ação removerá apenas esta avaliação, seu registro no sistema e a sua pasta individual no Google Drive, se existir. Outras avaliações do mesmo paciente serão mantidas.";
+ if(!confirm(msg))return;
+ let btn=$("listaDemo").querySelector('[data-assessment-id="'+a.id+'"] .ysq-danger');
+ if(btn)btn.disabled=true;
+ try{
+  if(a.status==="concluido"){
+   // A exclusão do registro só ocorre após conferir e excluir a pasta exclusiva no Drive.
+   if(!window.YSQLabDrive.authorized())await window.YSQLabDrive.authorize();
+   await window.YSQLabDrive.remove(a);
+  }
+  await api("delete",{id:a.id,drive_removed:true},true);
+  expandedIds.delete(a.id);
+  say("adminAviso","A avaliação selecionada foi excluída. As outras avaliações foram preservadas.");
+  await load();
+ }catch(e){say("adminAviso","Exclusão não concluída: "+e.message+". Nenhuma outra avaliação foi alterada.");if(btn)btn.disabled=false;}
 }
 async function create(){
  const name=$("nomeDemo").value.trim();if(name.length<2){say("adminAviso","Informe o nome do paciente.");return;}
