@@ -1111,6 +1111,24 @@ function checarDataCorrespondeAoPlano(dataAlvoObj, dataInicioStr, diaSemanaPlan,
     return false;
 }
 
+// Somente leitura, paginação integral e filtro inclusivo pelo período solicitado.
+async function consultarAgendamentosPorPeriodo(inicioISO = '', fimISO = '') {
+    if (!bancoDados) throw new Error('Conexão com os agendamentos indisponível.');
+    const registros = [];
+    const tamanhoPagina = 1000;
+    for (let indice = 0; ; indice += tamanhoPagina) {
+        let consulta = bancoDados.from('agendamentos').select('*');
+        if (inicioISO) consulta = consulta.gte('data', inicioISO);
+        if (fimISO) consulta = consulta.lte('data', fimISO);
+        const { data, error } = await consulta.order('id', { ascending: true }).range(indice, indice + tamanhoPagina - 1);
+        if (error) throw error;
+        if (!Array.isArray(data)) throw new Error('Dados inválidos na consulta de agendamentos.');
+        registros.push(...data);
+        if (data.length < tamanhoPagina) break;
+    }
+    return registros;
+}
+
 async function carregarAgendaSemanal() {
     const containerGeral = document.getElementById('grade-agenda-container');
     if (!containerGeral) return;
@@ -1119,24 +1137,20 @@ async function carregarAgendaSemanal() {
     if (!bancoDados) return;
 
     try {
-        const { data: pacientes } = await bancoDados.from('pacientes').select('id, nome, status');
-        const { data: planos } = await bancoDados.from('planos_atendimento').select('*').eq('ativo', true);
-        // Carrega todas as páginas: a consulta padrão do Supabase traz no máximo 1.000 registros.
-        const agendamentos = [];
-        const tamanhoPaginaAgenda = 1000;
-        for (let inicioPaginaAgenda = 0; ; inicioPaginaAgenda += tamanhoPaginaAgenda) {
-            const { data: paginaAgenda, error: erroPaginaAgenda } = await bancoDados
-                .from('agendamentos')
-                .select('*')
-                .order('id', { ascending: true })
-                .range(inicioPaginaAgenda, inicioPaginaAgenda + tamanhoPaginaAgenda - 1);
-            if (erroPaginaAgenda) throw erroPaginaAgenda;
-            if (!Array.isArray(paginaAgenda)) throw new Error('Falha ao consultar os agendamentos');
-            agendamentos.push(...paginaAgenda);
-            if (paginaAgenda.length < tamanhoPaginaAgenda) break;
-        }
-
         const hoje = new Date();
+        const periodoFiltro = obterPeriodoFiltroAgenda();
+        const segundaCorrente = inicioDaSemana(periodoFiltro?.inicio || hoje);
+        const domingoFinal = periodoFiltro ? adicionarDias(inicioDaSemana(periodoFiltro.fim), 6) : adicionarDias(segundaCorrente, 34);
+        const totalSemanas = Math.round((domingoFinal.getTime() - segundaCorrente.getTime()) / (7 * 24 * 60 * 60 * 1000)) + 1;
+        const [pacientesResposta, planosResposta, agendamentos] = await Promise.all([
+            bancoDados.from('pacientes').select('id, nome, status'),
+            bancoDados.from('planos_atendimento').select('*').eq('ativo', true),
+            consultarAgendamentosPorPeriodo(formatarDataISO(segundaCorrente), formatarDataISO(domingoFinal))
+        ]);
+        if (pacientesResposta.error) throw pacientesResposta.error;
+        if (planosResposta.error) throw planosResposta.error;
+        const pacientes = pacientesResposta.data;
+        const planos = planosResposta.data;
         const mapaPacientes = {};
         // A Agenda é operacional: paciente arquivado não ocupa nem aparece em
         // nenhuma célula. O histórico permanece disponível exclusivamente no
@@ -1147,11 +1161,6 @@ async function carregarAgendaSemanal() {
             if (!paciente) return false;
             return !statusPacienteEhInativo(paciente);
         };
-
-        const periodoFiltro = obterPeriodoFiltroAgenda();
-        const segundaCorrente = inicioDaSemana(periodoFiltro?.inicio || hoje);
-        const domingoFinal = periodoFiltro ? adicionarDias(inicioDaSemana(periodoFiltro.fim), 6) : adicionarDias(segundaCorrente, 34);
-        const totalSemanas = Math.round((domingoFinal.getTime() - segundaCorrente.getTime()) / (7 * 24 * 60 * 60 * 1000)) + 1;
 
         let htmlSemanas = '';
         const nomesDiasSemana = ['Segunda', 'Terca', 'Quarta', 'Quinta', 'Sexta', 'Sabado', 'Domingo'];
@@ -1305,7 +1314,8 @@ async function carregarAgendaSemanal() {
         }
         containerGeral.innerHTML = htmlSemanas;
     } catch (err) {
-        console.error(err);
+        console.error('Falha na consulta completa da agenda:', err);
+        containerGeral.innerHTML = '<div role="alert" style="padding:14px;color:#a52734;background:#fff3f3;border:1px solid #d59a9a">Não foi possível carregar todos os agendamentos. Verifique a conexão e atualize. Nenhum registro foi alterado.</div>';
     }
 }
 
