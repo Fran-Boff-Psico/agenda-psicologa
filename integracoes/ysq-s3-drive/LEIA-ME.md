@@ -30,3 +30,12 @@ A chave fica exclusivamente nas **Propriedades do script**; o servidor armazena 
 ## Observações
 
 O processamento normalmente inicia no próximo acionamento do gatilho, em aproximadamente um minuto (podendo variar conforme a execução do Google). Não é instantâneo. A rotina requer a permissão continuada da conta Google e sua disponibilidade; falhas podem ser examinadas nos registros de execução do Apps Script.
+## Atualização visual do PDF — versão 2
+
+A partir desta atualização, a correção mostra **Soma → Média**, nesta ordem. O PDF recebe o mesmo símbolo de `assets/logo Prontuário.png` usado nos documentos da clínica, no canto superior esquerdo, tipografia Arial e uma tabela de 18 esquemas.
+
+**Para ativar na conta Google da clínica:** substitua todo o conteúdo de `Código.gs` pelo `Code.gs` atualizado deste diretório e clique em Salvar. O acionador existente `sincronizarYSQ` continuará ativo; não é necessário instalar outro nem conceder autorização novamente, exceto se o Google solicitar novas permissões.
+
+O serviço identifica PDFs antigos pela coluna `drive_pdf_versao` e os atualiza automaticamente após o novo código ser salvo. A nova versão do PDF é criada primeiro e a anterior só então é movida para a lixeira da mesma conta, preservando a possibilidade de recuperação. **Respostas, CSVs, históricos e demais documentos não são alterados.**
+
+No Apps Script, use `testarIntegracaoYSQ` e consulte as execuções de `sincronizarYSQ` para confirmar que o Google Drive está acessível. Se houver erro ao buscar a imagem, o PDF antigo é mantido e a automação tentará novamente.
