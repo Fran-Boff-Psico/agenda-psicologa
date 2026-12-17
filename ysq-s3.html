@@ -95,12 +95,19 @@ html.ysq-embedded .ok{color:#86efac}
 html.ysq-embedded button.ysq-danger{background:#7f1d1d;border:1px solid #dc2626;color:#fee2e2}
 html.ysq-embedded button.ysq-danger:hover{background:#991b1b}
 .ysq-record-score{padding:9px 0;border-bottom:1px solid #475569;font-size:13px}
+
+/* Link recuperável somente enquanto a avaliação estiver pendente. */
+.ysq-pending-access{margin:12px 0;padding:11px;border:1px solid #475569;border-radius:9px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#111c2e}
+.ysq-pending-access a{display:block;flex:1 1 270px;min-width:0;overflow-wrap:anywhere;color:#93c5fd;font-size:12px}
+.ysq-pending-access button{flex:none}
+.ysq-pending-access small{flex-basis:100%;line-height:1.4}
+@media(max-width:520px){.ysq-pending-access{align-items:stretch}.ysq-pending-access button{width:100%}}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
 <script src="ysq-s3-questoes.js?v=20261216" defer></script>
 
-<script src="ysq-s3-lab-core.js?v=20261217-correcao-soma-logo-v2" defer></script><script>if(new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.classList.add('ysq-embedded');</script>
+<script src="ysq-s3-lab-core.js?v=20261217-compartilhar-link-v3" defer></script><script>if(new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.classList.add('ysq-embedded');</script>
 </head>
 <body><header><div><strong>Franciele Boff</strong><small>Psicóloga · CRP 07/42161</small></div><span class="tag">YSQ-S3</span></header>
 <main><section id="admin">
