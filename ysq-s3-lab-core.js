@@ -40,7 +40,7 @@ function dateBR(date){
  return Number.isNaN(d.getTime())?"Data indisponível":d.toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
 }
 function statusDrive(){
- const status=$("driveStatusYSQ"),btn=$("conectarDriveYSQ");
+ const status=$("driveStatusYSQ"),btn=$("conectarDriveYSQ")||{hidden:true};
  if(!status||!btn)return;
  const connected=window.YSQLabDrive?.authorized();
  btn.hidden=!!connected;
