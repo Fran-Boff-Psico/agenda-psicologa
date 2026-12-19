@@ -30,18 +30,27 @@ function key(){
  try {
   if(window.parent!==window){
    const access=window.parent.ysqWorkspaceAccess;
-   if(/^[a-f0-9]{64}$/.test(access||"")) return access;
+   if(/^[a-f0-9]{64}$/.test(access||""))return access;
   }
  }catch(e){}
- let k=localStorage.getItem(KEY);
- if(!k||!/^[a-f0-9]{64}$/.test(k)){
-  k=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join("");
-  localStorage.setItem(KEY,k);
- }
- return k;
+ try {
+  const saved=localStorage.getItem(KEY);
+  if(/^[a-f0-9]{64}$/.test(saved||""))return saved;
+ }catch(e){}
+ throw Error("Abra o endereço privado da Agenda para consultar as avaliações.");
 }
 function say(id,s){$(id).textContent=s;}
-async function api(action,data={},manager=false){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...data,...(manager?{admin_key:key()}:{})})});const v=await r.json().catch(()=>({}));if(!r.ok){const e=Error(v.error||"Erro ao conectar ao serviço");e.status=r.status;throw e;}return v;}
+async function api(action,data={},manager=false){
+ const adminKey=manager?key():null;
+ const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...data,...(manager?{admin_key:adminKey}:{})})});
+ const v=await r.json().catch(()=>null);
+ if(!r.ok){const e=Error(v?.error||"Erro ao conectar ao serviço");e.status=r.status;throw e;}
+ if(!v||typeof v!=="object")throw Error("Resposta inválida do serviço de avaliações.");
+ if(manager&&action==="list"&&Array.isArray(v.aplicacoes)){
+  try{localStorage.setItem(KEY,adminKey);}catch(e){}
+ }
+ return v;
+}
 // Nomes do cadastro são consultados apenas quando a profissional usa o campo administrativo.
 function initPatientPicker(){
  const input=$("nomeDemo"),picker=$("ysqPatientPicker"),list=$("ysqPatientOptions"),toggle=$("ysqPatientToggle"),edit=$("ysqEditPatientName");
@@ -255,7 +264,10 @@ async function load(){
  loading=true;
  try{
   const response=await api("list",{},true);
-  records=response.aplicacoes||[];
+  if(!Array.isArray(response.aplicacoes))throw Error("O serviço não retornou a lista de avaliações.");
+  records=response.aplicacoes;
+  const aviso=$("adminAviso");
+  if(aviso.textContent.startsWith("Não foi possível consultar as avaliações:"))aviso.textContent="";
   const lastLink=$("novoLink");
   const lastId=lastLink?.dataset.assessmentId;
   if(lastId&&!records.some(a=>a.id===lastId&&a.status==="pendente"&&!a.drive_delete_requested_at)){
@@ -421,7 +433,6 @@ async function init(){
  $("anterior").onclick=()=>{if(step>0){step--;question();}};
  $("avancar").onclick=next;$("iniciar").onclick=iniciarPerguntas;
  if(new URL(location.href).searchParams.has("token")){await open();return;}
- try{if(window.parent!==window&&window.parent.ysqWorkspaceReady)await window.parent.ysqWorkspaceReady;}catch(e){}
  $("admin").classList.remove("hidden");initPatientPicker();$("testarYSQ").onclick=create;$("atualizarLab").onclick=load;await load();
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)void load();});
  setInterval(()=>{if(!document.hidden&&!loading)void load();},30000);
