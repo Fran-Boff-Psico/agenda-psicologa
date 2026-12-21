@@ -10,7 +10,7 @@
             if (document.readyState === "loading") {
                 await new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, {once:true}));
             }
-            if (typeof bancoDados === "undefined" || !bancoDados) throw new Error("Cadastro indisponível");
+            if (!document.documentElement.classList.contains("agenda-autenticada") || typeof bancoDados === "undefined" || !bancoDados) throw new Error("Cadastro indisponível");
             const {data,error} = await bancoDados.from("pacientes").select("nome, status").order("nome");
             if (error) throw error;
             return {pacientes:(data||[]).map(p=>({nome:String(p.nome||"").trim(),inativo:String(p.status||"").trim().toLowerCase().startsWith("inativo")})).filter(p=>p.nome)};
@@ -29,8 +29,49 @@
     <link rel="stylesheet" href="style.css?v=20261217-menu-testes-psicologicos">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+    <style>
+        html:not(.agenda-autenticada) body > :not(#agendaLogin):not(script):not(style) { display: none !important; }
+        #agendaLogin[hidden] { display: none !important; }
+        #agendaLogin { position: fixed; inset: 0; z-index: 100000; overflow: auto; display: grid; place-items: center; padding: 24px 16px; background: #101c2b; color: #172033; font-family: Arial, sans-serif; box-sizing: border-box; }
+        #agendaLogin *, #agendaLogin *::before, #agendaLogin *::after { box-sizing: border-box; }
+        .agenda-login-card { width: min(100%, 410px); padding: 34px 28px; border-radius: 18px; background: #fff; box-shadow: 0 20px 65px #0005; }
+        .agenda-login-logo { display: block; width: 92px; height: 92px; object-fit: contain; border-radius: 12px; margin: 0 auto 18px; }
+        .agenda-login-card h1 { color: #172033; font-size: 1.4rem; text-align: center; margin: 0 0 6px; }
+        .agenda-login-subtitulo { color: #627080; text-align: center; margin: 0 0 30px; font-size: .92rem; }
+        .agenda-login-card label { display: block; color: #293746; margin: 16px 0 7px; font-size: .92rem; font-weight: 600; }
+        .agenda-login-card input { width: 100%; min-height: 48px; background: #fff; border: 1px solid #a9b7c6; color: #172033; border-radius: 8px; font: inherit; padding: 11px 12px; }
+        .agenda-login-senha { display: flex; gap: 8px; align-items: center; }
+        .agenda-login-senha input { flex: 1; min-width: 0; }
+        #agendaMostrarSenha { min-height: 48px; padding: 8px 12px; border: 1px solid #a9b7c6; border-radius: 8px; background: #f4f6f8; color: #283a4d; cursor: pointer; font: inherit; }
+        #agendaEntrar { width: 100%; min-height: 49px; border: 0; border-radius: 8px; background: #263e56; color: #fff; margin-top: 22px; font: inherit; font-weight: 600; cursor: pointer; }
+        #agendaEntrar:disabled { opacity: .65; cursor: wait; }
+        #agendaLoginEstado { min-height: 20px; margin: 14px 0 0; font-size: .88rem; color: #a32626; line-height: 1.45; }
+        #agendaLogin input:focus-visible, #agendaLogin button:focus-visible { outline: 3px solid #6995b8; outline-offset: 2px; }
+        @media (max-width: 420px) { .agenda-login-card { padding: 28px 20px; } }
+    </style>
 </head>
 <body>
+
+    <section id="agendaLogin" aria-labelledby="agendaLoginTitulo">
+        <div class="agenda-login-card">
+            <img class="agenda-login-logo" src="assets/logo-abertura-padrao.jpeg" alt="Logo da clínica">
+            <h1 id="agendaLoginTitulo">Psicóloga Franciele Boff</h1>
+            <p class="agenda-login-subtitulo">CRP 07/42161 · Agenda</p>
+            <form id="agendaLoginForm">
+                <label for="agendaEmail">E-mail</label>
+                <input id="agendaEmail" name="email" type="email" placeholder="Seu e-mail" autocomplete="username" required>
+                <label for="agendaSenha">Senha</label>
+                <div class="agenda-login-senha">
+                    <input id="agendaSenha" name="password" type="password" autocomplete="current-password" required>
+                    <button id="agendaMostrarSenha" type="button" aria-controls="agendaSenha" aria-pressed="false">Mostrar</button>
+                </div>
+                <button id="agendaEntrar" type="submit" disabled>Entrar</button>
+                <p id="agendaLoginEstado" role="status" aria-live="polite">Verificando acesso...</p>
+            </form>
+            <noscript>Habilite o JavaScript para entrar na agenda.</noscript>
+        </div>
+    </section>
     <section id="telaAbertura" class="tela-abertura" aria-label="Carregando sistema">
         <div class="tela-abertura-luz tela-abertura-luz-um"></div>
         <div class="tela-abertura-luz tela-abertura-luz-dois"></div>
@@ -85,6 +126,7 @@
             <button type="button" onclick="abrirGeradorRecibo()">Recibos</button>
         </div>
         <button onclick="mostrarTela('configuracoes')">Configurações</button>
+        <button id="agendaSair" type="button">Sair da agenda</button>
     </div>
     <div class="mobile-menu-overlay" onclick="fecharMenuMobile()"></div>
 
@@ -470,7 +512,7 @@
         <div id="avaliacoesPsicologicas" class="tela">
             <section class="documentos-container" aria-label="Avaliações Psicológicas — YSQ-S3">
                 <div class="documentos-cabecalho"><h3>Questionário de Esquemas de Young — YSQ-S3</h3></div>
-                <iframe id="frameYSQS3" class="frame-documento" src="ysq-s3.html?embedded=1&theme=dark-20261217&rev=ysq-historico-20261218" title="YSQ-S3 — Gerador de links e resultados" loading="lazy" allow="clipboard-write; web-share" referrerpolicy="same-origin" style="height:calc(100vh - 225px);min-height:680px;border:1px solid #475569;background:#0f172a"></iframe>
+                <iframe id="frameYSQS3" class="frame-documento" data-src="ysq-s3.html?embedded=1&theme=dark-20261217&rev=ysq-historico-20261218" title="YSQ-S3 — Gerador de links e resultados" loading="lazy" allow="clipboard-write; web-share" referrerpolicy="same-origin" style="height:calc(100vh - 225px);min-height:680px;border:1px solid #475569;background:#0f172a"></iframe>
             </section>
         </div>
 
@@ -770,7 +812,7 @@
     </div>
 
 
-    <script src="app.js?v=20261217-menu-testes-psicologicos"></script>
+    <script src="app.js?v=20261221-login-seguro"></script>
     <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
     <script src="documentos-pdf-preciso.js?v=20261209-parecer-paginacao-v2" defer></script>
