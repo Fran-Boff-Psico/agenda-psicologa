@@ -5,6 +5,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Agenda Integrada</title>
     <script>
+
+        // Reutiliza a sessão autenticada da Agenda nas operações administrativas do YSQ-S3.
+        // O token permanece no documento principal e é validado novamente no servidor.
+        window.requisitarAgendaYSQ = async function (action, data = {}) {
+            const actions = new Set(["workspace_access", "patients", "create", "list", "archive", "delete", "renew"]);
+            if (!actions.has(action) || !document.documentElement.classList.contains("agenda-autenticada") ||
+                typeof agendaSessaoAtiva === "undefined" || !agendaSessaoAtiva ||
+                typeof bancoDados === "undefined" || !bancoDados) {
+                throw new Error("Entre na Agenda para acessar as avaliações.");
+            }
+            const { data: sessao, error } = await bancoDados.auth.getSession();
+            const session = sessao?.session;
+            if (error || !session?.access_token || session.user?.id !== AGENDA_USUARIO_AUTORIZADO)
+                throw new Error("Sua sessão expirou. Entre novamente na Agenda.");
+            const resposta = await fetch(SUPABASE_URL + "/functions/v1/ysq-s3-lab", {
+                method: "POST",
+                cache: "no-store",
+                headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
+                body: JSON.stringify({ ...data, action })
+            });
+            const resultado = await resposta.json().catch(() => null);
+            if (!resposta.ok || !resultado || typeof resultado !== "object") {
+                const erro = new Error(resultado?.error || "Não foi possível consultar as avaliações.");
+                erro.status = resposta.status;
+                throw erro;
+            }
+            return resultado;
+        };
         // Consulta a mesma base de pacientes utilizada pelos documentos e pelo financeiro.
         window.obterPacientesAgendaYSQ = async function () {
             if (document.readyState === "loading") {
@@ -614,7 +642,7 @@
         <div id="avaliacoesPsicologicas" class="tela">
             <section class="documentos-container" aria-label="Avaliações Psicológicas — YSQ-S3">
                 <div class="documentos-cabecalho"><h3>Questionário de Esquemas de Young — YSQ-S3</h3></div>
-                <iframe id="frameYSQS3" class="frame-documento" data-src="ysq-s3.html?embedded=1&theme=dark-20261217&rev=ysq-historico-20261218" title="YSQ-S3 — Gerador de links e resultados" loading="lazy" allow="clipboard-write; web-share" referrerpolicy="same-origin" style="height:calc(100vh - 225px);min-height:680px;border:1px solid #475569;background:#0f172a"></iframe>
+                <iframe id="frameYSQS3" class="frame-documento" data-src="ysq-s3.html?embedded=1&theme=dark-20261217&rev=ysq-login-20261221" title="YSQ-S3 — Gerador de links e resultados" loading="lazy" allow="clipboard-write; web-share" referrerpolicy="same-origin" style="height:calc(100vh - 225px);min-height:680px;border:1px solid #475569;background:#0f172a"></iframe>
             </section>
         </div>
 
