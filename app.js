@@ -9,9 +9,13 @@ const IMAGEM_PADRAO_ABERTURA = 'assets/logo-abertura-padrao.jpeg';
 const IMAGEM_LOGO_PRONTUARIO = 'assets/logo Prontuário.png';
 const URL_TERMO_COMPROMISSO = 'https://script.google.com/macros/s/AKfycbwk_djJIHZJ8pzVGHlFDMN1GUEc-63V_g6oetxjSCXIjPdJ-CSNsUF9a6aFzMKdaCIXgA/exec';
 
+const AGENDA_USUARIO_AUTORIZADO = '97f8f03c-c8c4-486d-a866-f86f7c487022';
+const AGENDA_AUTH_STORAGE = 'agenda-franciele-auth-v1';
+let agendaSessaoAtiva = false;
+let agendaSaindo = false;
 let bancoDados;
 if (window.supabase) {
-    bancoDados = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    bancoDados = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{storage:window.sessionStorage,storageKey:AGENDA_AUTH_STORAGE,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 } else {
     console.error("Erro crítico: biblioteca Supabase inacessível.");
 }
@@ -830,6 +834,7 @@ function registrarTelaNoHistorico(nomeTela) {
 }
 
 function mostrarTela(nomeTela, opcoes = {}) {
+    if (!agendaSessaoAtiva) return;
     const telaAlvo = document.getElementById(nomeTela);
     if (!telaAlvo) return;
 
@@ -912,6 +917,11 @@ function mostrarTela(nomeTela, opcoes = {}) {
         case 'configuracoes':
             carregarConfiguracoesCampos();
             break;
+        case 'avaliacoesPsicologicas': {
+            const frame = document.getElementById('frameYSQS3');
+            if (frame && !frame.hasAttribute('src')) frame.src = frame.dataset.src;
+            break;
+        }
         case 'documentos':
             carregarTermoCompromisso();
             break;
@@ -920,6 +930,7 @@ function mostrarTela(nomeTela, opcoes = {}) {
 window.mostrarTela = mostrarTela;
 
 function atualizarTelasFinanceirasAbertas() {
+    if (!agendaSessaoAtiva) return;
     if (telaAtual === 'dashboard') {
         atualizarIndicadoresFinanceirosDashboard();
     } else if (telaAtual === 'indicadores') {
@@ -971,7 +982,7 @@ function iniciarVerificacaoFinanceiraPeriodica() {
     if (verificacaoFinanceiraIniciada) return;
     verificacaoFinanceiraIniciada = true;
     window.setInterval(async () => {
-        if (document.hidden) return;
+        if (document.hidden || !agendaSessaoAtiva) return;
         await sincronizarFinanceiroComBanco(true);
         atualizarTelasFinanceirasAbertas();
     }, 12000);
@@ -993,7 +1004,13 @@ function fecharMenuMobile() {
 }
 window.fecharMenuMobile = fecharMenuMobile;
 
-window.addEventListener('load', () => {
+
+function iniciarAgendaAutenticada(user) {
+    if (agendaSessaoAtiva || user?.id !== AGENDA_USUARIO_AUTORIZADO) return;
+    agendaSessaoAtiva = true;
+    document.getElementById('agendaLogin').hidden = true;
+    document.getElementById('agendaSenha').value = '';
+    document.documentElement.classList.add('agenda-autenticada');
     prepararHistoricoMobile();
     aplicarConfiguracoesVisuais();
     iniciarTelaAbertura();
@@ -1001,10 +1018,101 @@ window.addEventListener('load', () => {
     mostrarTela(document.getElementById(telaDoHistorico) ? telaDoHistorico : 'dashboard', { registrarHistorico: false });
     sincronizarFinanceiroComBanco(true).then(() => atualizarTelasFinanceirasAbertas());
     iniciarVerificacaoFinanceiraPeriodica();
-});
+}
+
+function bloquearAgenda() {
+    agendaSessaoAtiva = false;
+    document.documentElement.classList.remove('agenda-autenticada');
+    document.getElementById('agendaLogin').hidden = false;
+}
+
+async function sairDaAgenda() {
+    if (agendaSaindo) return;
+    agendaSaindo = true;
+    bloquearAgenda();
+    document.getElementById('agendaEntrar').disabled = true;
+    document.getElementById('agendaLoginEstado').textContent = 'Encerrando sessão...';
+    try { await bancoDados.auth.signOut({scope:'local'}); }
+    catch (erro) { console.warn('Não foi possível encerrar a sessão remota.', erro); }
+    finally {
+        try { sessionStorage.removeItem(AGENDA_AUTH_STORAGE); } catch (_) {}
+        // Limpa toda a interface carregada, sem apagar cadastros ou dados locais da agenda.
+        location.reload();
+    }
+}
+
+async function inicializarLoginAgenda() {
+    const form = document.getElementById('agendaLoginForm');
+    const email = document.getElementById('agendaEmail');
+    const senha = document.getElementById('agendaSenha');
+    const entrar = document.getElementById('agendaEntrar');
+    const status = document.getElementById('agendaLoginEstado');
+    const mostrar = document.getElementById('agendaMostrarSenha');
+
+    mostrar.addEventListener('click', () => {
+        const visivel = senha.type === 'password';
+        senha.type = visivel ? 'text' : 'password';
+        mostrar.textContent = visivel ? 'Ocultar' : 'Mostrar';
+        mostrar.setAttribute('aria-pressed', String(visivel));
+    });
+    document.getElementById('agendaSair').addEventListener('click', sairDaAgenda);
+    if (!bancoDados) {
+        status.textContent = 'Não foi possível conectar ao serviço de login. Recarregue a página.';
+        return;
+    }
+
+    bancoDados.auth.onAuthStateChange((evento, sessao) => {
+        if (agendaSessaoAtiva && (evento === 'SIGNED_OUT' || !sessao || sessao.user?.id !== AGENDA_USUARIO_AUTORIZADO)) {
+            bloquearAgenda();
+            if (!agendaSaindo) location.reload();
+        }
+    });
+
+    form.addEventListener('submit', async evento => {
+        evento.preventDefault();
+        if (entrar.disabled || agendaSessaoAtiva) return;
+        entrar.disabled = true;
+        status.textContent = 'Entrando...';
+        try {
+            const { data, error } = await bancoDados.auth.signInWithPassword({email:email.value.trim(), password:senha.value});
+            if (error || !data.session || data.user?.id !== AGENDA_USUARIO_AUTORIZADO) {
+                if (data?.session) await bancoDados.auth.signOut({scope:'local'});
+                status.textContent = 'E-mail ou senha inválidos, ou acesso não autorizado.';
+                senha.value = '';
+                senha.focus();
+                return;
+            }
+            status.textContent = '';
+            iniciarAgendaAutenticada(data.user);
+        } catch (erro) {
+            status.textContent = 'Não foi possível entrar. Verifique sua conexão e tente novamente.';
+        } finally {
+            entrar.disabled = false;
+        }
+    });
+
+    try {
+        const {data, error} = await bancoDados.auth.getSession();
+        if (!error && data.session) {
+            const resultado = await bancoDados.auth.getUser();
+            if (!resultado.error && resultado.data.user?.id === AGENDA_USUARIO_AUTORIZADO) {
+                iniciarAgendaAutenticada(resultado.data.user);
+                return;
+            }
+            await bancoDados.auth.signOut({scope:'local'});
+        }
+        status.textContent = '';
+    } catch (erro) {
+        status.textContent = 'Não foi possível verificar a sessão. Tente entrar novamente.';
+    } finally {
+        entrar.disabled = false;
+    }
+}
+
+window.addEventListener('load', inicializarLoginAgenda);
 
 window.addEventListener('popstate', evento => {
-    if (!estaEmModoMobile()) return;
+    if (!agendaSessaoAtiva || !estaEmModoMobile()) return;
     const estado = evento.state;
     if (!estado?.agendaPsicologa) return;
 
@@ -1023,7 +1131,7 @@ window.addEventListener('storage', evento => {
 canalFinanceiro?.addEventListener('message', () => atualizarTelasFinanceirasAbertas());
 
 document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
+    if (agendaSessaoAtiva && !document.hidden) {
         sincronizarFinanceiroComBanco(true).then(() => atualizarTelasFinanceirasAbertas());
     }
 });
