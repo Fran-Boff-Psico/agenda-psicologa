@@ -92,10 +92,22 @@
         .agenda-login-senha { display: flex; align-items: center; gap: 0; }
         .agenda-login-senha input { flex: 1; min-width: 0; border-radius: 8px 0 0 8px; border-right: 0; }
         #agendaMostrarSenha {
-            min-height: 43px; padding: 8px 13px; border: 1px solid #314c49;
+            width: 46px; min-width: 46px; min-height: 43px; padding: 0;
+            display: grid; place-items: center; border: 1px solid #314c49;
             border-radius: 0 8px 8px 0; background: #091211; color: #a9c8c4;
-            font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer;
+            font: inherit; font-size: 0; cursor: pointer;
         }
+        #agendaMostrarSenha::before {
+            content: ""; display: block; width: 21px; height: 21px;
+            background: currentColor;
+            -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012s3.7-7%2010-7%2010%207%2010%207-3.7%207-10%207S2%2012%202%2012Z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012s3.7-7%2010-7%2010%207%2010%207-3.7%207-10%207S2%2012%202%2012Z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+        }
+        #agendaMostrarSenha[aria-pressed="true"]::before {
+            -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m3%203%2018%2018M10.6%2010.6a2%202%200%200%200%202.8%202.8M9.1%205.4A11%2011%200%200%201%2012%205c6.3%200%2010%207%2010%207a16.4%2016.4%200%200%201-2.9%203.6M6.1%206.1C3.4%208.3%202%2012%202%2012s3.7%207%2010%207a10.7%2010.7%200%200%200%204.1-.8%22%2F%3E%3C%2Fsvg%3E");
+            mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m3%203%2018%2018M10.6%2010.6a2%202%200%200%200%202.8%202.8M9.1%205.4A11%2011%200%200%201%2012%205c6.3%200%2010%207%2010%207a16.4%2016.4%200%200%201-2.9%203.6M6.1%206.1C3.4%208.3%202%2012%202%2012s3.7%207%2010%207a10.7%2010.7%200%200%200%204.1-.8%22%2F%3E%3C%2Fsvg%3E");
+        }
+        #agendaMostrarSenha:hover { color: #e2f4f1; }
         #agendaEntrar {
             display: block; width: 100%; min-height: 44px; border: 1px solid #4a827b;
             border-radius: 8px; background: #326560; color: #fff;
