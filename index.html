@@ -132,6 +132,18 @@
             .agenda-login-logo-area { width: min(205px, 39vh); margin-bottom: 8px; }
             .agenda-login-brand h1 { font-size: 1.3rem; }
         }
+
+        #agendaSeguranca { margin-bottom: 20px; }
+        #agendaSeguranca summary { cursor: pointer; font-weight: 700; font-size: 1.05rem; color: var(--text-dark); }
+        #agendaSeguranca[open] summary { margin-bottom: 18px; }
+        #agendaAlterarSenhaForm { max-width: 480px; }
+        #agendaAlterarSenhaForm .form-group { margin-bottom: 14px; }
+        #agendaAlterarSenhaForm .form-group input { width: 100%; }
+        #agendaAlterarSenhaForm .form-group small { display: block; margin-top: 6px; color: var(--text-main); font-size: .85rem; }
+        #agendaAlterarSenhaEstado { margin-top: 14px; line-height: 1.45; color: var(--text-main); }
+        #agendaAlterarSenhaEstado[data-status="erro"] { color: var(--text-status-falta); }
+        #agendaAlterarSenhaEstado[data-status="sucesso"] { color: var(--text-status-realizado); }
+        #agendaAlterarSenhaEstado:empty { display: none; }
     </style>
 </head>
 <body>
@@ -686,6 +698,27 @@
         </div>
 
         <div id="configuracoes" class="tela">
+
+            <details id="agendaSeguranca" class="form-container">
+                <summary>Alterar senha</summary>
+                <form id="agendaAlterarSenhaForm" autocomplete="on">
+                    <div class="form-group">
+                        <label for="agendaSenhaAtual">Senha atual</label>
+                        <input type="password" id="agendaSenhaAtual" autocomplete="current-password" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="agendaNovaSenha">Nova senha</label>
+                        <input type="password" id="agendaNovaSenha" autocomplete="new-password" minlength="12" required aria-describedby="agendaSenhaOrientacao">
+                        <small id="agendaSenhaOrientacao">Use pelo menos 12 caracteres, preferencialmente com letras, números e símbolos.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="agendaConfirmarSenha">Confirmar nova senha</label>
+                        <input type="password" id="agendaConfirmarSenha" autocomplete="new-password" minlength="12" required>
+                    </div>
+                    <button id="agendaConfirmarAlteracaoSenha" class="btn-principal" type="submit" disabled>Salvar nova senha</button>
+                    <p id="agendaAlterarSenhaEstado" role="status" aria-live="polite"></p>
+                </form>
+            </details>
             <div class="form-container">
                 <h3>Configurações de Identidade Visual da Clínica</h3>
                 <p>Personalize as informações, o logotipo e o comportamento visual da plataforma.</p>
@@ -902,6 +935,88 @@
 
 
     <script src="app.js?v=20261221-login-seguro"></script>
+    <script>
+    (() => {
+        const form = document.getElementById('agendaAlterarSenhaForm');
+        const painel = document.getElementById('agendaSeguranca');
+        const atual = document.getElementById('agendaSenhaAtual');
+        const nova = document.getElementById('agendaNovaSenha');
+        const confirmar = document.getElementById('agendaConfirmarSenha');
+        const botao = document.getElementById('agendaConfirmarAlteracaoSenha');
+        const estado = document.getElementById('agendaAlterarSenhaEstado');
+        if (!form || !painel || !botao || !estado) return;
+        let enviando = false;
+        function aviso(mensagem, tipo = '') {
+            estado.textContent = mensagem;
+            estado.dataset.status = tipo;
+        }
+        painel.addEventListener('toggle', () => {
+            if (!painel.open && !enviando) {
+                form.reset();
+                aviso('');
+            }
+        });
+        form.addEventListener('submit', async (evento) => {
+            evento.preventDefault();
+            if (enviando) return;
+            if (typeof agendaSessaoAtiva === 'undefined' || !agendaSessaoAtiva || !bancoDados) {
+                aviso('Entre novamente na Agenda para alterar a senha.', 'erro');
+                return;
+            }
+            if (nova.value !== confirmar.value) {
+                aviso('As novas senhas não coincidem.', 'erro');
+                confirmar.focus();
+                return;
+            }
+            if (nova.value.length < 12 || new TextEncoder().encode(nova.value).length > 72) {
+                aviso('Escolha uma senha de pelo menos 12 caracteres e no máximo 72 bytes.', 'erro');
+                nova.focus();
+                return;
+            }
+            if (atual.value === nova.value) {
+                aviso('A nova senha precisa ser diferente da atual.', 'erro');
+                nova.focus();
+                return;
+            }
+            enviando = true;
+            botao.disabled = true;
+            aviso('Alterando senha...');
+            const senhaAtual = atual.value;
+            const senhaNova = nova.value;
+            try {
+                const sessao = await bancoDados.auth.getUser();
+                if (sessao.error || sessao.data.user?.id !== AGENDA_USUARIO_AUTORIZADO || !sessao.data.user.email) {
+                    aviso('Sessão inválida. Saia da Agenda e entre novamente.', 'erro');
+                    return;
+                }
+                // Revalida a senha atual e torna a sessão recente antes da alteração.
+                const autenticacao = await bancoDados.auth.signInWithPassword({email: sessao.data.user.email, password: senhaAtual});
+                if (autenticacao.error || !autenticacao.data.session || autenticacao.data.user?.id !== AGENDA_USUARIO_AUTORIZADO) {
+                    aviso('A senha atual está incorreta ou não foi possível validar o acesso.', 'erro');
+                    atual.value = '';
+                    atual.focus();
+                    return;
+                }
+                const resultado = await bancoDados.auth.updateUser({password: senhaNova, current_password: senhaAtual});
+                if (resultado.error) {
+                    const codigo = resultado.error.code;
+                    aviso(codigo === 'weak_password' ? 'A nova senha não atende aos critérios de segurança. Escolha uma senha mais forte.' :
+                        'Não foi possível alterar a senha. Verifique os dados e tente novamente.', 'erro');
+                    return;
+                }
+                form.reset();
+                aviso('Senha alterada com sucesso! Use a nova senha nos próximos acessos.', 'sucesso');
+            } catch (_) {
+                aviso('Não foi possível concluir a alteração. Verifique a conexão e tente novamente.', 'erro');
+            } finally {
+                enviando = false;
+                botao.disabled = false;
+            }
+        });
+        botao.disabled = false;
+    })();
+    </script>
+
     <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
     <script src="documentos-pdf-preciso.js?v=20261209-parecer-paginacao-v2" defer></script>
