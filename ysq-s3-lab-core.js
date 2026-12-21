@@ -26,29 +26,35 @@ function iniciarPerguntas(){
  step=0;question();window.scrollTo({top:0,behavior:"smooth"});
 }
 
-function key(){
+function parentBridge(){
  try {
-  if(window.parent!==window){
-   const access=window.parent.ysqWorkspaceAccess;
-   if(/^[a-f0-9]{64}$/.test(access||""))return access;
-  }
- }catch(e){}
+  if(window.parent!==window&&typeof window.parent.requisitarAgendaYSQ==="function")
+   return window.parent.requisitarAgendaYSQ;
+ }catch(_){}
+ return null;
+}
+// Apenas para recuperar links antigos que ainda estejam pendentes, nunca para autenticar.
+function legacyKey(){
  try {
+  const access=window.parent!==window?window.parent.ysqWorkspaceAccess:null;
+  if(/^[a-f0-9]{64}$/.test(access||""))return access;
   const saved=localStorage.getItem(KEY);
   if(/^[a-f0-9]{64}$/.test(saved||""))return saved;
- }catch(e){}
- throw Error("Abra o endereço privado da Agenda para consultar as avaliações.");
+ }catch(_){}
+ return null;
 }
 function say(id,s){$(id).textContent=s;}
 async function api(action,data={},manager=false){
- const adminKey=manager?key():null;
- const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...data,...(manager?{admin_key:adminKey}:{})})});
+ if(manager){
+  const request=parentBridge();
+  if(!request)throw Error("Entre na Agenda para acessar as avaliações.");
+  const legacy=action==="list"?legacyKey():null;
+  return await request(action,{...data,...(legacy?{legacy_admin_key:legacy}:{})});
+ }
+ const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...data})});
  const v=await r.json().catch(()=>null);
  if(!r.ok){const e=Error(v?.error||"Erro ao conectar ao serviço");e.status=r.status;throw e;}
  if(!v||typeof v!=="object")throw Error("Resposta inválida do serviço de avaliações.");
- if(manager&&action==="list"&&Array.isArray(v.aplicacoes)){
-  try{localStorage.setItem(KEY,adminKey);}catch(e){}
- }
  return v;
 }
 // Nomes do cadastro são consultados apenas quando a profissional usa o campo administrativo.
@@ -433,6 +439,12 @@ async function init(){
  $("anterior").onclick=()=>{if(step>0){step--;question();}};
  $("avancar").onclick=next;$("iniciar").onclick=iniciarPerguntas;
  if(new URL(location.href).searchParams.has("token")){await open();return;}
+ if(!parentBridge()){
+  $("admin").classList.add("hidden");
+  const erro=$("erroGlobal");erro.classList.remove("hidden");
+  erro.textContent="Acesse a Agenda com seu login e senha para gerenciar as avaliações. ";
+  const link=document.createElement("a");link.href=DOM;link.textContent="Entrar na Agenda";erro.append(link);return;
+ }
  $("admin").classList.remove("hidden");initPatientPicker();$("testarYSQ").onclick=create;$("atualizarLab").onclick=load;await load();
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)void load();});
  setInterval(()=>{if(!document.hidden&&!loading)void load();},30000);
