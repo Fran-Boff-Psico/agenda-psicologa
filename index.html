@@ -89,12 +89,13 @@
             color-scheme: dark;
         }
         .agenda-login-card input::placeholder { color: #829995; opacity: 1; }
-        .agenda-login-senha { display: flex; align-items: center; gap: 0; }
-        .agenda-login-senha input { flex: 1; min-width: 0; border-radius: 8px 0 0 8px; border-right: 0; }
+        .agenda-login-senha { position: relative; display: block; }
+        .agenda-login-senha input { width: 100%; min-width: 0; padding-right: 48px; border: 1px solid #314c49; border-radius: 8px; }
         #agendaMostrarSenha {
-            width: 46px; min-width: 46px; min-height: 43px; padding: 0;
-            display: grid; place-items: center; border: 1px solid #314c49;
-            border-radius: 0 8px 8px 0; background: #091211; color: #a9c8c4;
+            position: absolute; top: 50%; right: 3px; transform: translateY(-50%);
+            width: 40px; height: 39px; min-width: 40px; min-height: 39px; padding: 0;
+            display: grid; place-items: center; border: none; box-shadow: none;
+            border-radius: 5px; background: transparent; color: #a9c8c4;
             font: inherit; font-size: 0; cursor: pointer;
         }
         #agendaMostrarSenha::before {
