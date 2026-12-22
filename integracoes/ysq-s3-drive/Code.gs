@@ -210,7 +210,7 @@ function ysqPDF(a){
     const subtitle=right.appendParagraph("Psicóloga | CRP 07/42161");
     subtitle.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
     subtitle.editAsText().setFontFamily("Arial").setFontSize(11).setForegroundColor("#376A65");
-    const title=body.appendParagraph("QUESTIONÁRIO DE ESQUEMAS DE YOUNG — YSQ-S3");
+    const title=body.appendParagraph("Questionário de Esquema YSQ-S3");
     title.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
     title.setSpacingBefore(5).setSpacingAfter(3);
     title.editAsText().setFontFamily("Arial").setFontSize(16).setBold(true).setForegroundColor("#193E3C");

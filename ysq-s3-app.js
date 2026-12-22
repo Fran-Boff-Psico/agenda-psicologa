@@ -53,7 +53,7 @@ async function conectar(){
   const select=$("pacienteSelect");select.replaceChildren(montarOpcao("Selecione um paciente",""));
   for(const p of pacientes)select.append(montarOpcao(p.nome,p.id));
   $("adminPainel").classList.remove("hidden");
-  text("loginStatus","Conta conectada. O acesso requer permissão de edição na pasta privada YSQ-S3.");
+  text("loginStatus","Conta conectada. O acesso requer permissão de edição na pasta privada do questionário.");
   await carregar();
   await sincronizarPendentes();
  }catch(e){text("loginStatus",e.message);}finally{btn.disabled=false;}
@@ -169,7 +169,7 @@ function pdfBase(nome,titulo,data){
  };
  write("Franciele Boff de Lima | Psicóloga - CRP 07/42161",{size:10,bold:true,gap:6});
  write(titulo,{bold:true,size:15,gap:8});write("Paciente: "+nome,{bold:true});write("Aplicação: "+data);
- write("Instrumento YSQ-S3. Resultados descritivos para interpretação profissional.",{gap:6});
+ write("Questionário de Esquema YSQ-S3. Resultados descritivos para interpretação profissional.",{gap:6});
  y+=5;
  return {pdf,write};
 }
@@ -177,9 +177,9 @@ function gerarArquivos(a){
  if(!Array.isArray(a.respostas)||a.respostas.length!==90||!Array.isArray(a.resultados))throw Error("Respostas incompletas.");
  const stamp=(a.concluido_em||a.criado_em||"").slice(0,10),id=a.id.slice(0,8);
  const filePrefix="YSQ-S3_"+stamp+"_"+id;
- const base=pdfBase(a.paciente_nome,"Respostas completas — YSQ-S3",dataBR(a.concluido_em));
+ const base=pdfBase(a.paciente_nome,"Respostas completas — Questionário de Esquema YSQ-S3",dataBR(a.concluido_em));
  a.respostas.forEach((v,i)=>base.write((i+1)+". "+questoes[i]+"\nResposta: "+v+" — "+ESCALA[v-1],{gap:5}));
- const result=pdfBase(a.paciente_nome,"Correção e resultados — YSQ-S3",dataBR(a.concluido_em));
+ const result=pdfBase(a.paciente_nome,"Correção e resultados — Questionário de Esquema YSQ-S3",dataBR(a.concluido_em));
  for(const r of a.resultados)result.write(r.nome+": média "+Number(r.media).toFixed(1).replace(".",",")+" | soma "+r.soma+" | itens "+r.itens.join(", "),{gap:6});
  result.write("A pontuação isolada não constitui diagnóstico. Avaliação reservada à psicóloga.");
  const rows=[["Questão","Afirmação","Resposta","Descrição"]];

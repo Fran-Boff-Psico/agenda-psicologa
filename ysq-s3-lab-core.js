@@ -192,7 +192,7 @@ async function compartilharPDFYSQ(a){
   if(!pdf)throw Error("PDF não disponível.");
   const arquivo=new File([pdf.blob],pdf.name,{type:"application/pdf"});
   if(shareSupported&&navigator.canShare({files:[arquivo]})){
-   try{await navigator.share({title:"Correção YSQ-S3",files:[arquivo]});return;}
+   try{await navigator.share({title:"Correção — Questionário de Esquema YSQ-S3",files:[arquivo]});return;}
    catch(e){if(e.name==="AbortError")return;}
   }
   const url=URL.createObjectURL(pdf.blob);
@@ -396,7 +396,7 @@ async function files(a){
  p.setDrawColor(55,106,101);p.line(margin,headerBottom+3,right,headerBottom+3);
  let y=headerBottom+11;
  p.setFont("helvetica","bold");p.setFontSize(16);p.setTextColor(25,62,60);
- const titleLines=p.splitTextToSize("QUESTIONÁRIO DE ESQUEMAS DE YOUNG — YSQ-S3",usable);
+ const titleLines=p.splitTextToSize("Questionário de Esquema YSQ-S3",usable);
  for(const line of titleLines){p.text(line,105,y,{align:"center"});y+=6.5;}
  p.setFontSize(13);p.setTextColor(55,106,101);p.text("CORREÇÃO DOS 18 ESQUEMAS",105,y,{align:"center"});y+=10;
  function ensureSpace(height){if(y+height>278){p.addPage();y=19;return true;}return false;}
